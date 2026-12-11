@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/* FirstTest tokens — lab-notebook light theme, one accent (highlighter).
+   Contrast checked with ui-ux-promax/contrast_check.py (see BRIEF.md §4). */
+@theme {
+  --color-canvas: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-ink: #1a1a17;
+  --color-ink-soft: #3a3934;
+  --color-muted: #6b6a63;
+  --color-line: #e4e2da;
+  --color-line-strong: #8a887f;
+  --color-highlight: #ffe066;
+  --color-highlight-soft: #fff3b8;
+  --color-pass: #15803d;
+  --color-pass-soft: #e7f4ec;
+  --color-fail: #b91c1c;
+  --color-fail-soft: #fbeaea;
+  --color-pause: #a16207;
+  --color-pause-soft: #fbf1dc;
+  /* masking tape — neutral material, not a second accent */
+  --color-tape: #ece3cb;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-card: 10px;
+  --shadow-card: 0 1px 0 rgb(26 26 23 / 0.04), 0 1px 3px rgb(26 26 23 / 0.06);
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Highlighter mark: the single accent, reserved for "what changed". */
+.mark {
+  background: linear-gradient(
+    180deg,
+    transparent 0 12%,
+    var(--color-highlight) 12% 88%,
+    transparent 88%
+  );
+  padding: 0 0.2em;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Workbench motif: masking-tape labels and ruled lab paper. */
+.tape {
+  display: inline-block;
+  background: var(--color-tape);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  transform: rotate(-1.2deg);
+  clip-path: polygon(1.5% 4%, 98% 0, 100% 48%, 98.5% 100%, 2% 96%, 0 52%);
+}
+.tape-strip {
+  position: absolute;
+  width: 92px;
+  height: 22px;
+  background: color-mix(in srgb, var(--color-tape) 88%, transparent);
+  clip-path: polygon(3% 8%, 97% 0, 100% 50%, 96% 100%, 2% 92%, 0 45%);
+  pointer-events: none;
+}
+.ruled-paper {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 31px,
+    color-mix(in srgb, var(--color-line) 75%, transparent) 31px 32px
+  );
+  background-size: 100% 32px;
+}
+
+/* Ruled lab-sheet rows */
+.ruled > * + * {
+  border-top: 1px solid var(--color-line);
+}
+
+/* Hatched band used for hesitation gaps in timelines */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-pause-soft) 0 4px,
+    color-mix(in srgb, var(--color-pause) 28%, transparent) 4px 5px
+  );
+}
+
+/* a result cell that has no data yet — neutral, not the "pause" colour */
+.pending-cell {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--color-line-strong) 30%, transparent) 5px 6px
+  );
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise-in {
+  animation: rise-in 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
