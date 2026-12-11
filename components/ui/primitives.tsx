@@ -9,7 +9,7 @@ type Variant = "primary" | "secondary" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 select-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[color,background-color,border-color,translate] duration-150 active:translate-y-px cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
   primary: "bg-ink text-white hover:bg-ink-soft active:bg-black",
   secondary: "bg-surface text-ink border border-line-strong/60 hover:border-ink hover:bg-canvas",

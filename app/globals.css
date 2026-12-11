@@ -44,12 +44,14 @@ body {
 
 /* Highlighter mark: the single accent, reserved for "what changed". */
 .mark {
-  background: linear-gradient(
+  background-image: linear-gradient(
     180deg,
     transparent 0 12%,
     var(--color-highlight) 12% 88%,
     transparent 88%
   );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   padding: 0 0.2em;
   border-radius: 2px;
   box-decoration-break: clone;
@@ -116,19 +118,119 @@ body {
   border-radius: 4px;
 }
 
+/* ---------------------------------------------------------------------------
+   Motion — light and CSS-only.
+   Only opacity/transform/background-size animate, and nothing toggles classes
+   from JS: FirstTest's own recorder (dogfood, Experiment 01) treats any DOM
+   mutation after a click as a response, so JS-driven reveals could hide a
+   dead click on our own pages. Everything sits behind no-preference, so
+   reduced-motion users get the static page.
+   --------------------------------------------------------------------------- */
+/* No "to" keyframes: each element settles on its own values, so the tape
+   labels keep their tilt (transform) after rising in (translate). */
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    translate: 0 8px;
+  }
+}
+/* the highlighter swipes across "what changed" */
+@keyframes mark-swipe {
+  from {
+    background-size: 0% 100%;
   }
   to {
+    background-size: 100% 100%;
+  }
+}
+/* a strip of tape pressed onto the card */
+@keyframes tape-stick {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.06);
+  }
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
     opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
     transform: none;
   }
 }
 
-.rise-in {
-  animation: rise-in 220ms ease-out both;
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both;
+  }
+  /* children enter one after another (first eight) */
+  .stagger > * {
+    animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .stagger > :nth-child(2) { animation-delay: 70ms; }
+  .stagger > :nth-child(3) { animation-delay: 140ms; }
+  .stagger > :nth-child(4) { animation-delay: 210ms; }
+  .stagger > :nth-child(5) { animation-delay: 280ms; }
+  .stagger > :nth-child(6) { animation-delay: 350ms; }
+  .stagger > :nth-child(7) { animation-delay: 420ms; }
+  .stagger > :nth-child(n + 8) { animation-delay: 490ms; }
+
+  .mark {
+    animation: mark-swipe 650ms cubic-bezier(0.65, 0, 0.25, 1) var(--mark-delay, 450ms) both;
+  }
+  .tape-strip {
+    animation: tape-stick 380ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--tape-delay, 320ms) both;
+  }
+  .bar-grow {
+    transform-origin: left center;
+    animation: bar-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 250ms both;
+  }
+  .pop-in {
+    animation: pop-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* arrows lean toward where they go */
+  :where(a, button) > svg.lucide-arrow-right {
+    transition: translate 180ms ease-out;
+  }
+  :where(a, button):hover > svg.lucide-arrow-right {
+    translate: 3px 0;
+  }
+
+  /* Below-the-fold sections rise in as they scroll into view. Scroll-driven,
+     so no observer script; browsers without support simply show them. */
+  @supports (animation-timeline: view()) {
+    /* Ranges in px, not %, so tall and short blocks settle at the same
+       point: fully in place ~180 px after their top enters the screen. */
+    .reveal {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 180px;
+    }
+    .reveal .tape-strip {
+      animation: tape-stick linear both;
+      animation-timeline: view();
+      animation-range: entry 40px entry 200px;
+    }
+    .reveal .mark {
+      animation: mark-swipe linear both;
+      animation-timeline: view();
+      animation-range: entry 20px entry 160px;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
