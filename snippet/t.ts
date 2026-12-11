@@ -2,11 +2,34 @@
 // Bundled to public/t.js by `pnpm build:snippet`. Silent for normal visitors: it
 // only wakes up for a tester session (opened from the tester link, ?ft=…).
 // Records clicks, page changes and timing. Never keystrokes or input values.
+// Speaks the tester's language, passed in the tester link (?ftl=en|id).
 import { redactUrl } from "../lib/url";
 import * as rec from "../lib/recorder";
 import type { TestEvent } from "../lib/types";
 
 type Outcome = rec.Finish;
+
+const COPY = {
+  en: {
+    label: "Your task · FirstTest",
+    region: "FirstTest task",
+    time: "Time on task",
+    done: "I’m done",
+    quit: "Give up",
+    ok: "✓ Task complete",
+    no: "Ended",
+  },
+  id: {
+    label: "Tugasmu · FirstTest",
+    region: "Tugas FirstTest",
+    time: "Waktu pengerjaan",
+    done: "Selesai",
+    quit: "Menyerah",
+    ok: "✓ Tugas selesai",
+    no: "Berakhir",
+  },
+};
+type Copy = (typeof COPY)["en"];
 
 const CSS = `
 :host { all: initial; }
@@ -63,7 +86,8 @@ function boot() {
   fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((test: { task: string; successUrlContains?: string }) => {
-      const ui = mount(test.task);
+      const lang = rec.sessionLang();
+      const ui = mount(test.task, COPY[lang], lang);
       let ending = false;
 
       async function end(outcome: Outcome) {
@@ -91,16 +115,16 @@ function boot() {
     });
 }
 
-function mount(task: string) {
+function mount(task: string, t: Copy, lang: string) {
   const host = document.createElement("div");
   host.setAttribute(rec.UI_ATTR, "");
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${CSS}</style>
-    <div class="wrap"><div class="bar" role="region" aria-label="FirstTest task">
-      <div class="text"><p class="label">Your task · FirstTest</p><p class="task"></p></div>
-      <div class="ctl"><span class="clock" aria-label="Time on task">00:00</span>
-        <button type="button" class="done">I’m done</button>
-        <button type="button" class="quit">Give up</button></div>
+    <div class="wrap"><div class="bar" role="region" lang="${lang}" aria-label="${t.region}">
+      <div class="text"><p class="label">${t.label}</p><p class="task"></p></div>
+      <div class="ctl"><span class="clock" aria-label="${t.time}">00:00</span>
+        <button type="button" class="done">${t.done}</button>
+        <button type="button" class="quit">${t.quit}</button></div>
     </div></div>`;
   root.querySelector(".task")!.textContent = task;
   document.body.appendChild(host);
@@ -115,7 +139,7 @@ function mount(task: string) {
       const s = document.createElement("span");
       s.setAttribute("role", "status");
       s.className = `status ${outcome === "success" ? "ok" : "no"}`;
-      s.textContent = outcome === "success" ? "✓ Task complete" : "Ended";
+      s.textContent = outcome === "success" ? t.ok : t.no;
       ctl.appendChild(s);
     },
   };
