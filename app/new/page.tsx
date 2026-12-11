@@ -1,5 +1,6 @@
 "use client";
 
+import { withScheme } from "@/lib/url";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site";
@@ -15,10 +16,10 @@ function validate(v: { name: string; prototypeUrl: string; task: string }): Erro
   const e: Errors = {};
   if (v.name.trim().length < 2) e.name = "Give your prototype a short name.";
   try {
-    const u = new URL(v.prototypeUrl);
+    const u = new URL(withScheme(v.prototypeUrl));
     if (!/^https?:$/.test(u.protocol)) throw new Error();
   } catch {
-    e.prototypeUrl = "Enter the full link, starting with https://";
+    e.prototypeUrl = "Enter a link like brewlist.vercel.app";
   }
   if (v.task.trim().length < 8) e.task = "Describe one thing testers should try, e.g. “Sign up for the waitlist.”";
   else if (v.task.length > 160) e.task = "Keep the task under 160 characters — one action, one sentence.";
@@ -56,7 +57,7 @@ export default function NewTestPage() {
       const r = await createTest({
         name: values.name.trim(),
         builderName: values.builderName.trim() || "A builder",
-        prototypeUrl: values.prototypeUrl.trim(),
+        prototypeUrl: withScheme(values.prototypeUrl),
         task: values.task.trim(),
         successUrlContains: values.successUrlContains.trim() || undefined,
       });
@@ -95,6 +96,7 @@ export default function NewTestPage() {
               <CopyField
                 label="3 · Your private dashboard"
                 value={result.dashboardLink}
+                openHref={result.dashboardLink.replace(window.location.origin, "")}
                 hint="Bookmark it. Anyone with this link can see your results; there is no login."
               />
             </Card>

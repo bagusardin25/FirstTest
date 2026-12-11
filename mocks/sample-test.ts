@@ -97,6 +97,7 @@ function session(
     events,
     easeScore,
     comment,
+    isSample: true,
   };
 }
 

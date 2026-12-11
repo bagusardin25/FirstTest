@@ -75,14 +75,19 @@ export function TimelineLegend() {
   );
 }
 
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 export function SessionRow({
   session,
   analysis,
   scale,
+  you = false,
 }: {
   session: Session;
   analysis: SessionAnalysis;
   scale: number;
+  /** highlight the viewer's own session */
+  you?: boolean;
 }) {
   const dur = analysis.durationMs;
   const clicks = session.events.filter((e) => e.type === "click");
@@ -92,7 +97,7 @@ export function SessionRow({
   const panelId = useId();
   const summary = `${session.testerName ?? "Anonymous tester"}: ${
     session.outcome === "success" ? "finished" : session.outcome === "gave_up" ? "gave up" : "did not finish"
-  } after ${fmtDuration(dur)}, ${analysis.clicks} clicks, ${analysis.deadClicks.length} dead clicks, ${analysis.rageClicks.length} rage-click bursts, ${analysis.hesitations.length} long pauses.`;
+  } after ${fmtDuration(dur)}, ${count(analysis.clicks, "click")}, ${count(analysis.deadClicks.length, "dead click")}, ${count(analysis.rageClicks.length, "rage-click burst")}, ${count(analysis.hesitations.length, "long pause")}.`;
 
   return (
     <li className="grid gap-2 py-3 sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-5">
@@ -115,6 +120,9 @@ export function SessionRow({
         <span className="truncate font-medium">{session.testerName ?? "Anonymous"}</span>
         <OutcomeBadge outcome={session.outcome} />
         {session.isSample && <span className="font-mono text-[10px] uppercase tracking-wider text-muted">sample</span>}
+        {you && (
+          <span className="rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-canvas">you</span>
+        )}
         <span className="ml-auto font-mono text-xs text-muted tabular sm:hidden">{fmtDuration(dur)}</span>
         <span className="sr-only">{open ? "Hide steps" : "Show steps"}</span>
       </button>

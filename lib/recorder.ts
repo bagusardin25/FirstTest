@@ -87,12 +87,20 @@ function endedIds(): string[] {
   }
 }
 
+function fieldLabel(n: Element): string {
+  const labels = (n as HTMLInputElement).labels;
+  const text = labels?.[0]?.textContent ?? n.closest("label")?.textContent ?? "";
+  return text.replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
 function textOf(n: Element): string {
   const tag = n.tagName.toLowerCase();
   // form fields: describe the field, never its value
   if (tag === "input" || tag === "textarea" || tag === "select")
     return (
       n.getAttribute("aria-label") ||
+      // the field's own label reads better than its placeholder, which is example text
+      fieldLabel(n) ||
       n.getAttribute("placeholder") ||
       n.getAttribute("name") ||
       `${tag}${n.getAttribute("type") ? `[${n.getAttribute("type")}]` : ""}`

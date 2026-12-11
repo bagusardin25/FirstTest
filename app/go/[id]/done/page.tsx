@@ -57,7 +57,10 @@ function DoneInner() {
             : "Your session is in the builder’s dashboard. You can close this tab."}
         </p>
         {id === SAMPLE_TEST_ID && !preview && (
-          <ButtonLink href={`/d/${SAMPLE_TEST_ID}?key=${SAMPLE_OWNER_KEY}`} className="mt-6">
+          <ButtonLink
+            href={`/d/${SAMPLE_TEST_ID}?key=${SAMPLE_OWNER_KEY}${sessionId ? `&you=${encodeURIComponent(sessionId)}` : ""}`}
+            className="mt-6"
+          >
             See your session on the sample dashboard
           </ButtonLink>
         )}

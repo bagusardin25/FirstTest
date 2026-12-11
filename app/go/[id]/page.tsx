@@ -85,7 +85,7 @@ export default function TesterIntroPage() {
               <Tape as="p">Your task</Tape>
               <p className="mt-3 text-xl leading-snug font-medium">{test.task}</p>
               <p className="mt-3 text-sm text-ink-soft">
-                Takes about 2 minutes. There are no wrong answers — if you get stuck, that’s exactly what we need to
+                Usually takes a minute or two. There are no wrong answers — if you get stuck, that’s exactly what we need to
                 see. Press <span className="font-medium">“I’m done”</span> or <span className="font-medium">“Give up”</span> in the bar at the bottom.
               </p>
             </Card>

@@ -20,7 +20,7 @@ export interface TestEvent {
   /** ms since the session started */
   t: number;
   type: TestEventType;
-  /** pathname (+search) of the page when the event happened */
+  /** pathname (+ query keys, values removed) of the page when the event happened */
   url: string;
   x?: number;
   y?: number;
@@ -138,6 +138,15 @@ export interface TestDetail {
   metricsByRound: RoundMetrics[];
   stuckPoints: StuckPoint[];
   fixes: Fix[];
+  /** Public sample only: sessions from visitors, listed apart and not counted in the numbers above. */
+  visitors?: {
+    sessions: Session[];
+    analyses: SessionAnalysis[];
+    /** all visitor sessions kept (the list shows the latest few) */
+    total: number;
+    /** the viewer's own session id, when it is in the list */
+    you?: string;
+  };
 }
 
 export interface CreateTestInput {

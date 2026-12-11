@@ -143,7 +143,20 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
   );
 }
 
-export function CopyField({ label, value, mono = true, hint }: { label: string; value: string; mono?: boolean; hint?: string }) {
+export function CopyField({
+  label,
+  value,
+  mono = true,
+  hint,
+  openHref,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  hint?: string;
+  /** adds an "Open" button next to Copy, for links people expect to tap */
+  openHref?: string;
+}) {
   const id = useId();
   return (
     <div className="grid gap-1.5">
@@ -151,7 +164,14 @@ export function CopyField({ label, value, mono = true, hint }: { label: string; 
         <label htmlFor={id} className="text-sm font-medium">
           {label}
         </label>
-        <CopyButton value={value} />
+        <div className="flex shrink-0 gap-2">
+          {openHref && (
+            <ButtonLink href={openHref} variant="secondary" size="sm">
+              Open
+            </ButtonLink>
+          )}
+          <CopyButton value={value} />
+        </div>
       </div>
       <input
         id={id}
