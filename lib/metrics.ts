@@ -20,9 +20,12 @@ export const HESITATION_MS = 8000;
 const labelOf = (e: TestEvent) =>
   e.target?.text?.trim() || e.target?.selector || e.target?.tag || "page";
 
-/** ≥3 clicks within 1 s inside a 40 px radius of the first click. */
+const TEXT_FIELDS = new Set(["input", "textarea", "select"]);
+
+/** ≥3 clicks within 1 s inside a 40 px radius of the first click.
+ *  Clicks in text fields are left out: a triple-click there selects text, it is not frustration. */
 export function detectRageClicks(events: TestEvent[]): RageCluster[] {
-  const clicks = events.filter((e) => e.type === "click");
+  const clicks = events.filter((e) => e.type === "click" && !TEXT_FIELDS.has(e.target?.tag ?? ""));
   const clusters: RageCluster[] = [];
   let i = 0;
   while (i < clicks.length) {
@@ -224,7 +227,7 @@ export function stuckPoints(sessions: Session[], analyses: SessionAnalysis[]): S
 
 const secs = (ms?: number) => (ms ? `${Math.round(ms / 1000)} s` : "");
 
-/** Rule-based "Top 3 fixes" — always available; the AI version replaces it when a key is set.
+/** Rule-based "Top 3 fixes", built from the stuck points (there is no AI-written version).
  *  A rage burst on an element that is also dead-clicked folds into one "make it work" fix. */
 export function heuristicFixes(points: StuckPoint[], metrics: RoundMetrics | undefined): Fix[] {
   if (!metrics) return [];
@@ -240,7 +243,7 @@ export function heuristicFixes(points: StuckPoint[], metrics: RoundMetrics | und
       fixes.push({
         title: `Make “${p.label}” do something`,
         evidence:
-          `${who} clicked “${p.label}” on ${p.url} and nothing happened (${p.count} dead clicks)` +
+          `${who} clicked “${p.label}” on ${p.url} and nothing happened (${p.count} dead click${p.count === 1 ? "" : "s"})` +
           (rage ? `; ${rage.testers} of them clicked it again and again.` : "."),
         suggestion: `People expect “${p.label}” to be clickable. Wire it to the next step, or restyle it so it no longer looks like a control.`,
         source: "heuristic",
