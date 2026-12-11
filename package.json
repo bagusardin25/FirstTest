@@ -3,12 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm build:snippet && next dev",
+    "build": "pnpm build:snippet && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:snippet": "esbuild snippet/t.ts --bundle --minify --format=iife --target=es2019 --outfile=public/t.js",
+    "db:migrate": "tsx --env-file=.env.local scripts/db.ts migrate",
+    "db:reset-sample": "tsx --env-file=.env.local scripts/db.ts reset-sample",
+    "test": "vitest run",
+    "verify": "pnpm lint && tsc --noEmit && pnpm test && pnpm build"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "clsx": "^2.1.1",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
@@ -21,10 +27,13 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.21.0"
 }
