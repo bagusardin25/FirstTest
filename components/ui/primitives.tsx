@@ -3,7 +3,27 @@
 import { Check, Copy, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { forwardRef, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { useLang } from "@/components/lang";
 import { cn } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
+
+const en = {
+  copy: "Copy",
+  copied: "Copied",
+  open: "Open",
+  sample: "Sample data",
+  sampleTitle: "These numbers come from fixture data, not real testers.",
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    copy: "Salin",
+    copied: "Tersalin",
+    open: "Buka",
+    sample: "Data sampel",
+    sampleTitle: "Angka ini dari data contoh, bukan dari penguji sungguhan.",
+  },
+};
 
 type Variant = "primary" | "secondary" | "ghost";
 type Size = "sm" | "md" | "lg";
@@ -119,7 +139,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, ComponentProps<"textarea
   },
 );
 
-export function CopyButton({ value, label = "Copy", className }: { value: string; label?: string; className?: string }) {
+export function CopyButton({ value, label, className }: { value: string; label?: string; className?: string }) {
+  const t = COPY[useLang()];
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -138,7 +159,7 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
       }}
     >
       {copied ? <Check className="size-4 text-pass" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+      <span aria-live="polite">{copied ? t.copied : (label ?? t.copy)}</span>
     </Button>
   );
 }
@@ -157,6 +178,7 @@ export function CopyField({
   /** adds an "Open" button next to Copy, for links people expect to tap */
   openHref?: string;
 }) {
+  const t = COPY[useLang()];
   const id = useId();
   return (
     <div className="grid gap-1.5">
@@ -167,7 +189,7 @@ export function CopyField({
         <div className="flex shrink-0 gap-2">
           {openHref && (
             <ButtonLink href={openHref} variant="secondary" size="sm">
-              Open
+              {t.open}
             </ButtonLink>
           )}
           <CopyButton value={value} />
@@ -189,15 +211,16 @@ export function CopyField({
 }
 
 export function SampleBadge({ className }: { className?: string }) {
+  const t = COPY[useLang()];
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-md border border-line-strong/50 bg-surface px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wide text-muted",
         className,
       )}
-      title="These numbers come from fixture data, not real testers."
+      title={t.sampleTitle}
     >
-      Sample data
+      {t.sample}
     </span>
   );
 }

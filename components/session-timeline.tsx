@@ -14,7 +14,9 @@ import {
   Zap,
 } from "lucide-react";
 import { useId, useState } from "react";
+import { useLang } from "@/components/lang";
 import { cn, fmtDuration } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
 import { sessionSteps, type StepKind } from "@/lib/steps";
 import type { Session, SessionAnalysis } from "@/lib/types";
 
@@ -33,49 +35,118 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s`;
 
 const pct = (t: number, scale: number) => `${Math.min(100, (t / scale) * 100)}%`;
 
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+const en = {
+  finished: "Finished",
+  gaveUp: "Gave up",
+  inProgress: "In progress",
+  leftEarly: "Left early",
+  legend: "Timeline legend",
+  click: "Click",
+  dead: "Dead click",
+  rage: "Rage clicks",
+  pause: "Pause ≥ 8s",
+  newPage: "New page",
+  summary: (name: string | undefined, outcome: Session["outcome"], dur: string, a: SessionAnalysis) =>
+    `${name ?? "Anonymous tester"}: ${
+      outcome === "success" ? "finished" : outcome === "gave_up" ? "gave up" : "did not finish"
+    } after ${dur}, ${count(a.clicks, "click")}, ${count(a.deadClicks.length, "dead click")}, ${count(a.rageClicks.length, "rage-click burst")}, ${count(a.hesitations.length, "long pause")}.`,
+  phone: "Phone",
+  desktop: "Desktop",
+  anonymous: "Anonymous",
+  sample: "sample",
+  you: "you",
+  hideSteps: "Hide steps",
+  showSteps: "Show steps",
+  pausedTitle: (dur: string, url: string, next: string) => `Paused ${dur} on ${url}, then: ${next}`,
+  opened: (url: string) => `Opened ${url}`,
+  deadOn: (label: string) => `Dead click on “${label}”`,
+  clickOn: (label: string) => `Click on “${label}”`,
+  rageOn: (n: number, label: string) => `${n} rage clicks on “${label}”`,
+  stepsFor: (name?: string) => `Steps for ${name ?? "this tester"}`,
+  ease: (n: number) => `ease ${n}/5`,
+  /** the detectors' own words for what followed a pause */
+  next: (label: string) => label,
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    finished: "Selesai",
+    gaveUp: "Menyerah",
+    inProgress: "Sedang berjalan",
+    leftEarly: "Keluar lebih awal",
+    legend: "Keterangan timeline",
+    click: "Klik",
+    dead: "Klik mati",
+    rage: "Klik frustrasi",
+    pause: "Jeda ≥ 8s",
+    newPage: "Halaman baru",
+    summary: (name, outcome, dur, a) =>
+      `${name ?? "Penguji anonim"}: ${
+        outcome === "success" ? "selesai" : outcome === "gave_up" ? "menyerah" : "tidak selesai"
+      } setelah ${dur}, ${a.clicks} klik, ${a.deadClicks.length} klik mati, ${a.rageClicks.length} rentetan klik frustrasi, ${a.hesitations.length} jeda lama.`,
+    phone: "Ponsel",
+    desktop: "Desktop",
+    anonymous: "Anonim",
+    sample: "sampel",
+    you: "kamu",
+    hideSteps: "Sembunyikan langkah",
+    showSteps: "Tampilkan langkah",
+    pausedTitle: (dur, url, next) => `Jeda ${dur} di ${url}, lalu: ${next}`,
+    opened: (url) => `Membuka ${url}`,
+    deadOn: (label) => `Klik mati pada “${label}”`,
+    clickOn: (label) => `Klik pada “${label}”`,
+    rageOn: (n, label) => `${n} klik frustrasi pada “${label}”`,
+    stepsFor: (name) => `Langkah ${name ?? "penguji ini"}`,
+    ease: (n) => `kemudahan ${n}/5`,
+    next: (label) => (label === "gave up" ? "menyerah" : label === "said done" ? "bilang selesai" : label),
+  },
+};
+
 export function OutcomeBadge({ outcome }: { outcome: Session["outcome"] }) {
+  const t = COPY[useLang()];
   if (outcome === "success")
     return (
       <span className="inline-flex items-center gap-1 rounded-md bg-pass-soft px-1.5 py-0.5 text-xs font-medium text-pass">
-        <Check className="size-3" aria-hidden /> Finished
+        <Check className="size-3" aria-hidden /> {t.finished}
       </span>
     );
   if (outcome === "gave_up")
     return (
       <span className="inline-flex items-center gap-1 rounded-md bg-fail-soft px-1.5 py-0.5 text-xs font-medium text-fail">
-        <X className="size-3" aria-hidden /> Gave up
+        <X className="size-3" aria-hidden /> {t.gaveUp}
       </span>
     );
   return (
     <span className="inline-flex items-center rounded-md bg-line/60 px-1.5 py-0.5 text-xs font-medium text-muted">
-      {outcome === "in_progress" ? "In progress" : "Left early"}
+      {outcome === "in_progress" ? t.inProgress : t.leftEarly}
     </span>
   );
 }
 
 export function TimelineLegend() {
+  const t = COPY[useLang()];
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-label="Timeline legend">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-label={t.legend}>
       <li className="inline-flex items-center gap-1.5">
-        <span className="h-3 w-px bg-ink" aria-hidden /> Click
+        <span className="h-3 w-px bg-ink" aria-hidden /> {t.click}
       </li>
       <li className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full border-[1.5px] border-ink bg-surface" aria-hidden /> Dead click
+        <span className="size-2.5 rounded-full border-[1.5px] border-ink bg-surface" aria-hidden /> {t.dead}
       </li>
       <li className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full bg-fail" aria-hidden /> Rage clicks
+        <span className="size-2.5 rounded-full bg-fail" aria-hidden /> {t.rage}
       </li>
       <li className="inline-flex items-center gap-1.5">
-        <span className="hatch h-2.5 w-5 rounded-sm" aria-hidden /> Pause ≥ 8s
+        <span className="hatch h-2.5 w-5 rounded-sm" aria-hidden /> {t.pause}
       </li>
       <li className="inline-flex items-center gap-1.5">
-        <span className="h-3 w-[3px] rounded-full bg-line-strong" aria-hidden /> New page
+        <span className="h-3 w-[3px] rounded-full bg-line-strong" aria-hidden /> {t.newPage}
       </li>
     </ul>
   );
 }
-
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function SessionRow({
   session,
@@ -89,15 +160,15 @@ export function SessionRow({
   /** highlight the viewer's own session */
   you?: boolean;
 }) {
+  const lang = useLang();
+  const t = COPY[lang];
   const dur = analysis.durationMs;
   const clicks = session.events.filter((e) => e.type === "click");
   const navs = session.events.filter((e) => e.type === "nav");
   const deadSet = new Set(analysis.deadClicks.map((d) => d.t));
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const summary = `${session.testerName ?? "Anonymous tester"}: ${
-    session.outcome === "success" ? "finished" : session.outcome === "gave_up" ? "gave up" : "did not finish"
-  } after ${fmtDuration(dur)}, ${count(analysis.clicks, "click")}, ${count(analysis.deadClicks.length, "dead click")}, ${count(analysis.rageClicks.length, "rage-click burst")}, ${count(analysis.hesitations.length, "long pause")}.`;
+  const summary = t.summary(session.testerName, session.outcome, fmtDuration(dur), analysis);
 
   return (
     <li className="grid gap-2 py-3 sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-5">
@@ -113,18 +184,18 @@ export function SessionRow({
           aria-hidden
         />
         {session.device === "mobile" ? (
-          <Smartphone className="size-4 shrink-0 text-muted" aria-label="Phone" />
+          <Smartphone className="size-4 shrink-0 text-muted" aria-label={t.phone} />
         ) : (
-          <Monitor className="size-4 shrink-0 text-muted" aria-label="Desktop" />
+          <Monitor className="size-4 shrink-0 text-muted" aria-label={t.desktop} />
         )}
-        <span className="truncate font-medium">{session.testerName ?? "Anonymous"}</span>
+        <span className="truncate font-medium">{session.testerName ?? t.anonymous}</span>
         <OutcomeBadge outcome={session.outcome} />
-        {session.isSample && <span className="font-mono text-[10px] uppercase tracking-wider text-muted">sample</span>}
+        {session.isSample && <span className="font-mono text-[10px] uppercase tracking-wider text-muted">{t.sample}</span>}
         {you && (
-          <span className="rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-canvas">you</span>
+          <span className="rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-canvas">{t.you}</span>
         )}
         <span className="ml-auto font-mono text-xs text-muted tabular sm:hidden">{fmtDuration(dur)}</span>
-        <span className="sr-only">{open ? "Hide steps" : "Show steps"}</span>
+        <span className="sr-only">{open ? t.hideSteps : t.showSteps}</span>
       </button>
       <div className="flex cursor-pointer items-center gap-3" onClick={() => setOpen((o) => !o)}>
         <div className="relative h-7 flex-1" role="img" aria-label={summary}>
@@ -136,7 +207,7 @@ export function SessionRow({
               key={`h${h.start}`}
               className="hatch absolute top-1/2 h-3 -translate-y-1/2 rounded-sm"
               style={{ left: pct(h.start, scale), width: `calc(${pct(h.end - h.start, scale)})` }}
-              title={`Paused ${fmtDuration(h.end - h.start)} on ${h.url}, then: ${h.nextLabel}`}
+              title={t.pausedTitle(fmtDuration(h.end - h.start), h.url, t.next(h.nextLabel))}
             />
           ))}
           {/* page changes */}
@@ -145,7 +216,7 @@ export function SessionRow({
               key={`n${n.t}`}
               className="absolute top-1/2 h-4 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong"
               style={{ left: pct(n.t, scale) }}
-              title={`Opened ${n.url}`}
+              title={t.opened(n.url)}
             />
           ))}
           {/* clicks */}
@@ -155,14 +226,14 @@ export function SessionRow({
                 key={`c${i}`}
                 className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-ink bg-surface"
                 style={{ left: pct(c.t, scale) }}
-                title={`Dead click on “${c.target?.text ?? "?"}”`}
+                title={t.deadOn(c.target?.text ?? "?")}
               />
             ) : (
               <div
                 key={`c${i}`}
                 className="absolute top-1/2 h-3.5 w-px -translate-x-1/2 -translate-y-1/2 bg-ink"
                 style={{ left: pct(c.t, scale) }}
-                title={`Click on “${c.target?.text ?? "?"}”`}
+                title={t.clickOn(c.target?.text ?? "?")}
               />
             ),
           )}
@@ -172,7 +243,7 @@ export function SessionRow({
               key={`r${r.t}`}
               className="absolute top-1/2 flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-fail font-mono text-[9px] font-semibold text-white"
               style={{ left: pct(r.t, scale) }}
-              title={`${r.count} rage clicks on “${r.label}”`}
+              title={t.rageOn(r.count, r.label)}
             >
               {r.count}
             </div>
@@ -192,8 +263,8 @@ export function SessionRow({
         <span className="hidden w-14 text-right font-mono text-xs text-muted tabular sm:block">{fmtDuration(dur)}</span>
       </div>
       {open && (
-        <ol id={panelId} className="rise-in grid gap-1.5 rounded-lg bg-canvas px-3 py-3 sm:col-span-2 sm:ml-[13rem] sm:px-4" aria-label={`Steps for ${session.testerName ?? "this tester"}`}>
-          {sessionSteps(session, analysis).map((st, i) => {
+        <ol id={panelId} className="rise-in grid gap-1.5 rounded-lg bg-canvas px-3 py-3 sm:col-span-2 sm:ml-[13rem] sm:px-4" aria-label={t.stepsFor(session.testerName)}>
+          {sessionSteps(session, analysis, lang).map((st, i) => {
             const meta = stepIcon[st.kind];
             const Icon = meta.icon;
             return (
@@ -220,7 +291,7 @@ export function SessionRow({
           <span className="text-muted">“</span>
           {session.comment}
           <span className="text-muted">”</span>
-          {session.easeScore && <span className="ml-2 font-mono text-xs text-muted">ease {session.easeScore}/5</span>}
+          {session.easeScore && <span className="ml-2 font-mono text-xs text-muted">{t.ease(session.easeScore)}</span>}
         </p>
       )}
     </li>

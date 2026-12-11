@@ -1,6 +1,32 @@
+"use client";
+
 import { Check, X } from "lucide-react";
+import { useLang } from "@/components/lang";
 import { cn } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
 import { UI_ATTR } from "@/lib/recorder";
+
+const en = {
+  label: "Your task · FirstTest",
+  placeholder: "Describe one thing to try, e.g. “Sign up for the waitlist.”",
+  region: "FirstTest task",
+  preview: "Preview of the tester task bar",
+  time: (clock: string) => `Time on task ${clock}`,
+  done: "I’m done",
+  giveUp: "Give up",
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    label: "Tugasmu · FirstTest",
+    placeholder: "Tulis satu hal untuk dicoba, misalnya “Gabung daftar tunggu.”",
+    region: "Tugas FirstTest",
+    preview: "Pratinjau bar tugas penguji",
+    time: (clock) => `Waktu pengerjaan ${clock}`,
+    done: "Selesai",
+    giveUp: "Menyerah",
+  },
+};
 
 export function fmtClock(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -30,6 +56,7 @@ export function TaskBar({
   busy?: boolean;
   className?: string;
 }) {
+  const t = COPY[useLang()];
   const live = !!(onDone && onGiveUp);
   const btn = "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-150";
   return (
@@ -40,16 +67,16 @@ export function TaskBar({
         className,
       )}
       role={live ? "region" : undefined}
-      aria-label={live ? "FirstTest task" : "Preview of the tester task bar"}
+      aria-label={live ? t.region : t.preview}
     >
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-white/60">Your task · FirstTest</p>
+        <p className="font-mono text-[10px] uppercase tracking-wider text-white/60">{t.label}</p>
         <p className="mt-0.5 text-[15px] leading-snug">
-          {task || "Describe one thing to try, e.g. “Sign up for the waitlist.”"}
+          {task || t.placeholder}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <span className="font-mono text-sm text-white/70 tabular" aria-label={`Time on task ${fmtClock(elapsedMs)}`}>
+        <span className="font-mono text-sm text-white/70 tabular" aria-label={t.time(fmtClock(elapsedMs))}>
           {fmtClock(elapsedMs)}
         </span>
         {ended ? (
@@ -71,7 +98,7 @@ export function TaskBar({
               disabled={busy}
               className={cn(btn, "cursor-pointer bg-highlight text-ink hover:bg-[#ffd633] disabled:opacity-60")}
             >
-              I’m done
+              {t.done}
             </button>
             <button
               type="button"
@@ -79,13 +106,13 @@ export function TaskBar({
               disabled={busy}
               className={cn(btn, "cursor-pointer text-white/85 ring-1 ring-white/30 hover:bg-white/10 disabled:opacity-60")}
             >
-              Give up
+              {t.giveUp}
             </button>
           </>
         ) : (
           <span className="flex items-center gap-2" aria-hidden>
-            <span className={cn(btn, "bg-highlight text-ink")}>I’m done</span>
-            <span className={cn(btn, "text-white/85 ring-1 ring-white/30")}>Give up</span>
+            <span className={cn(btn, "bg-highlight text-ink")}>{t.done}</span>
+            <span className={cn(btn, "text-white/85 ring-1 ring-white/30")}>{t.giveUp}</span>
           </span>
         )}
       </div>
