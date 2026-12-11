@@ -46,7 +46,7 @@ export function IterationLog({ id, ownerKey }: { id: string; ownerKey: string })
   }
 
   return (
-    <div className="grid gap-8">
+    <div className="stagger grid gap-8">
       <div>
         <Link href={back} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden /> Back to dashboard

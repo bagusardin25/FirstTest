@@ -41,7 +41,7 @@ export function StuckPointList({ points, testers }: { points: StuckPoint[]; test
             </div>
             <div className="flex items-center gap-2 sm:justify-end">
               <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line" aria-hidden>
-                <div className="h-full rounded-full bg-ink" style={{ width: `${Math.round(share * 100)}%` }} />
+                <div className="bar-grow h-full rounded-full bg-ink" style={{ width: `${Math.round(share * 100)}%` }} />
               </div>
               <span className="font-mono text-xs text-ink-soft tabular">
                 {p.testers}/{testers}
