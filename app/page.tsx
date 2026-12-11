@@ -3,6 +3,7 @@ import Link from "next/link";
 import { RoundCompare } from "@/components/round-compare";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { TaskBarDemo } from "@/components/task-bar-demo";
+import { TestingLog } from "@/components/testing-log";
 import { ButtonLink, Card, SampleBadge } from "@/components/ui/primitives";
 import { Tape, TapeStrip } from "@/components/ui/tape";
 import { fmtDuration } from "@/lib/format";
@@ -61,7 +62,7 @@ export default function Home() {
             </Link>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
               <ButtonLink href="/go/demo" size="lg">
-                Be a tester — 60 s <ArrowRight className="size-4" aria-hidden />
+                Be a tester — 1 min <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
               <ButtonLink href="/new" size="lg" variant="secondary">
                 Create a test
@@ -148,6 +149,7 @@ export default function Home() {
               <tbody className="[&_tr]:border-b [&_tr]:border-line">
                 {[
                   ["Works before you have users", true, false],
+                  ["No account needed to run a test", true, false],
                   ["One task, pass or fail per tester", true, false],
                   ["Compares Round 1 vs Round 2 after a fix", true, false],
                   ["Writes your “what we learned” section", true, false],
@@ -162,7 +164,16 @@ export default function Home() {
               </tbody>
             </table>
           </div>
+          <p className="mt-6 max-w-2xl text-ink-soft">
+            Closer cousins are research platforms like Maze and Lyssna: full suites with accounts, participant
+            panels and Figma prototype tests. FirstTest is the small version for the week before demo day — free,
+            no account, one task on the prototype you already built, with the Round 1 → Round 2 comparison and the
+            write-up built in.
+          </p>
         </section>
+
+        {/* What testing changed while building FirstTest (real findings, each with a pointer to proof) */}
+        <TestingLog />
 
         {/* Dogfooding (a lab-notebook entry, results only from real rounds) + honest limits */}
         <section className="border-t border-line">
@@ -172,63 +183,62 @@ export default function Home() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Tape>Experiment 01</Tape>
                 <span className="rounded-md border border-line-strong/50 bg-surface px-2 py-0.5 font-mono text-xs text-ink-soft">
-                  Status: not yet run
+                  2 rounds run · AI QA only
                 </span>
               </div>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">FirstTest, tested with FirstTest</h2>
               <dl className="mt-4 grid gap-3 sm:grid-cols-[8.5rem_1fr] sm:gap-x-4">
                 <dt className="font-mono text-[11px] uppercase tracking-wider text-muted sm:pt-1">Question</dt>
-                <dd className="text-ink-soft">Can a first-time builder set up a test and copy the tester link without help?</dd>
+                <dd className="text-ink-soft">Can you set up a test on a phone without getting stuck — and where does it trip?</dd>
                 <dt className="font-mono text-[11px] uppercase tracking-wider text-muted sm:pt-1">Task for testers</dt>
-                <dd className="text-ink-soft">“Create a test for any website and copy the link you’d send to testers.”</dd>
+                <dd className="text-ink-soft">“Create a test for any website and open its dashboard.” FirstTest’s own snippet records its own pages.</dd>
                 <dt className="font-mono text-[11px] uppercase tracking-wider text-muted sm:pt-1">We measure</dt>
-                <dd className="text-ink-soft">Finished, median time, dead and rage clicks, ease 1–5.</dd>
+                <dd className="text-ink-soft">Finished, retries, dead and rage clicks, ease 1–5, time.</dd>
               </dl>
               <div className="relative mt-5 overflow-x-auto">
-                <table className="w-full min-w-[26rem] border-collapse text-left text-sm">
-                  <caption className="sr-only">Planned rounds. Results are not in yet.</caption>
+                <table className="w-full min-w-[18rem] border-collapse text-left text-sm">
+                  <caption className="sr-only">Experiment 01 results, from FirstTest’s exported Iteration Log.</caption>
                   <thead>
                     <tr className="border-b border-line-strong/40 font-mono text-[11px] uppercase tracking-wider text-muted">
                       <th scope="col" className="py-2 pr-3 font-normal">Round</th>
-                      <th scope="col" className="py-2 pr-3 font-normal">Planned</th>
-                      <th scope="col" className="py-2 pr-3 font-normal">Testers</th>
                       <th scope="col" className="py-2 pr-3 font-normal">Finished</th>
-                      <th scope="col" className="py-2 font-normal">Median time</th>
+                      <th scope="col" className="py-2 pr-3 font-normal">Submits</th>
+                      <th scope="col" className="py-2 pr-3 font-normal">Ease</th>
+                      <th scope="col" className="py-2 font-normal">Time</th>
                     </tr>
                   </thead>
                   <tbody className="[&_tr]:border-b [&_tr]:border-line">
                     {[
-                      ["Round 1", "13 Dec 2026"],
-                      ["Round 2 · after the fix", "14 Dec 2026"],
-                    ].map(([round, date]) => (
+                      ["Round 1", "1/1", "2", "3/5", "51 s"],
+                      ["Round 2 · fixed", "1/1", "1", "5/5", "20 s"],
+                    ].map(([round, finished, submits, ease, time]) => (
                       <tr key={round}>
                         <th scope="row" className="py-2.5 pr-3 font-medium">{round}</th>
-                        <td className="py-2.5 pr-3 tabular text-ink-soft">{date}</td>
-                        <td className="py-2.5 pr-3 tabular text-ink-soft">5 planned</td>
-                        <td className="pending-cell py-2.5 pr-3 text-muted">
-                          <span className="sr-only">not yet run</span>
-                          <span aria-hidden>—</span>
-                        </td>
-                        <td className="pending-cell py-2.5 text-muted">
-                          <span className="sr-only">not yet run</span>
-                          <span aria-hidden>—</span>
-                        </td>
+                        <td className="py-2.5 pr-3 tabular text-ink-soft">{finished}</td>
+                        <td className="py-2.5 pr-3 tabular text-ink-soft">{submits}</td>
+                        <td className="py-2.5 pr-3 tabular text-ink-soft">{ease}</td>
+                        <td className="py-2.5 tabular text-ink-soft">{time}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <p className="mt-4 text-sm text-muted">
-                The empty cells get filled from FirstTest’s own Iteration Log export, not typed by hand.
+                Run on 12 Dec 2026 by an AI QA assistant on a phone-sized screen (tester name “AI QA run”) — one
+                session per round, not outside users. Its times include the agent’s own delays, so read the time column
+                as a rough signal. Round 2 repeated the same input after the fix, so it confirms the fixes rather than
+                testing new people. Finished, ease and time come from FirstTest’s exported Iteration Log; submits are
+                counted from the recorded events. The four findings are rows 06–09 of the build log above.
               </p>
             </Card>
             <div className="min-w-0 lg:pt-4">
               <h2 className="text-2xl font-semibold tracking-tight">Honest limits</h2>
               <ul className="mt-3 grid gap-2 text-ink-soft">
                 <li>• No screen video or heatmap images — clicks, pages and timing only.</li>
-                <li>• Never records keystrokes or what testers type.</li>
+                <li>• Never records keystrokes or what testers type. Page addresses are saved without their query values (<code className="font-mono text-[13px]">?q=…</code> becomes <code className="font-mono text-[13px]">?q</code>).</li>
                 <li>• Five testers find big problems, not small ones. It is a hallway test, not a study.</li>
                 <li>• Your prototype must let you add a script tag.</li>
+                <li>• Any change on the page counts as a response to a click, so pages that animate all the time can hide dead clicks.</li>
               </ul>
             </div>
           </div>
