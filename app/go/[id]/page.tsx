@@ -72,7 +72,7 @@ export default function TesterIntroPage() {
             <Skeleton className="h-32 w-full" />
           </div>
         ) : (
-          <div className="rise-in mt-10">
+          <div className="stagger mt-10">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-ink-soft">
                 <span className="font-medium text-ink">{test.builderName}</span> asked you to try

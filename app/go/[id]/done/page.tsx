@@ -46,8 +46,8 @@ function DoneInner() {
 
   if (state === "sent")
     return (
-      <div className="rise-in mt-10">
-        <span className="flex size-10 items-center justify-center rounded-full bg-pass text-white">
+      <div className="stagger mt-10">
+        <span className="pop-in flex size-10 items-center justify-center rounded-full bg-pass text-white">
           <Check className="size-5" aria-hidden />
         </span>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">Thank you — that really helps.</h1>
@@ -75,7 +75,7 @@ function DoneInner() {
     );
 
   return (
-    <form onSubmit={submit} className="rise-in mt-10 grid gap-6">
+    <form onSubmit={submit} className="stagger mt-10 grid gap-6">
       <div>
         <Tape as="p">{outcome === "gave_up" ? "You gave up — that’s useful too" : "Task finished"}</Tape>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">How easy was that?</h1>
@@ -87,7 +87,7 @@ function DoneInner() {
             <label
               key={n}
               className={cn(
-                "flex cursor-pointer flex-col items-center gap-1 rounded-xl border bg-surface px-1 py-3 text-center transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
+                "flex cursor-pointer flex-col items-center gap-1 rounded-xl border bg-surface px-1 py-3 text-center transition-[color,background-color,border-color,scale] duration-150 active:scale-95 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
                 ease === n ? "border-ink bg-highlight-soft" : "border-line-strong/50 hover:border-ink",
               )}
             >

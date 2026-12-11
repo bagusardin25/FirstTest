@@ -75,7 +75,7 @@ export default function NewTestPage() {
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:py-14">
         {result ? (
-          <section className="rise-in mx-auto grid max-w-2xl gap-8">
+          <section className="stagger mx-auto grid max-w-2xl gap-8">
             <div>
               <Tape as="p">Test created</Tape>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight">{result.test.name}</h1>
@@ -110,7 +110,7 @@ export default function NewTestPage() {
             </div>
           </section>
         ) : (
-          <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
+          <div className="stagger grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
             <section>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Create a test</h1>
               <p className="mt-2 max-w-lg text-ink-soft">

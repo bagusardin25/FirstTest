@@ -174,7 +174,7 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
   const byId = new Map(analyses.map((a) => [a.sessionId, a]));
 
   return (
-    <div className="grid gap-5">
+    <div className="stagger grid gap-5">
       {/* header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
@@ -298,7 +298,7 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
           </Card>
 
           <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-            <div className="grid min-w-0 content-start gap-6">
+            <div className="stagger grid min-w-0 content-start gap-6">
               <Card className="p-5 sm:p-6">
                 <h2 className="text-lg font-semibold">Where people got stuck</h2>
                 <p className="text-sm text-muted">Grouped by element. Ranked by how many testers hit it.</p>
@@ -326,7 +326,7 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
               </Card>
               {data.visitors && <VisitorSessions visitors={data.visitors} />}
             </div>
-            <div className="grid content-start gap-6">
+            <div className="stagger grid content-start gap-6">
               <Card className="p-5 sm:p-6">
                 <h2 className="text-lg font-semibold">Top 3 fixes</h2>
                 <p className="mb-4 text-sm text-muted">For Round {selected}, from what testers actually did.</p>
