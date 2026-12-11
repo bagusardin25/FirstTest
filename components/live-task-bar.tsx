@@ -2,10 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { useLang } from "@/components/lang";
 import { endSession, getPublicTest, sendEvents } from "@/lib/api";
+import type { Lang } from "@/lib/i18n";
 import * as rec from "@/lib/recorder";
 import type { PublicTest } from "@/lib/types";
 import { TaskBar } from "./task-bar";
+
+const en = { complete: "Task complete", ended: "Ended" };
+const COPY: Record<Lang, typeof en> = { en, id: { complete: "Tugas selesai", ended: "Berakhir" } };
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,6 +20,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export function LiveTaskBar({ testId }: { testId: string }) {
   const router = useRouter();
+  const t = COPY[useLang()];
   const session = useSyncExternalStore(rec.subscribe, rec.getSnapshot, rec.getServerSnapshot);
   const [test, setTest] = useState<PublicTest | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -55,7 +61,7 @@ export function LiveTaskBar({ testId }: { testId: string }) {
   async function end(outcome: rec.Finish) {
     if (ended || !session) return;
     // show the end state first so the bar never blinks out while we send
-    setEnded({ outcome, label: outcome === "success" ? "Task complete" : "Ended", ms: Date.now() - session.startedAt });
+    setEnded({ outcome, label: outcome === "success" ? t.complete : t.ended, ms: Date.now() - session.startedAt });
     const r = await rec.finish(outcome, sendEvents);
     if (!r) return;
     await endSession(r.sessionId, { outcome });

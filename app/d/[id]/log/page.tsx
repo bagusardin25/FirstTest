@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/site";
+import type { Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { IterationLog } from "./iteration-log";
 
-export const metadata: Metadata = {
-  title: "Iteration log",
-  robots: { index: false },
-};
+const TITLE: Record<Lang, string> = { en: "Iteration log", id: "Log iterasi" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: TITLE[await getLang()],
+    robots: { index: false },
+  };
+}
 
 export default async function IterationLogPage(props: PageProps<"/d/[id]/log">) {
   const { id } = await props.params;

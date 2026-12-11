@@ -1,18 +1,40 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
+import { useLang } from "@/components/lang";
 import { compareRows } from "@/lib/report";
 import { cn, fmtDuration } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
 import type { Round, RoundMetrics } from "@/lib/types";
 
-function Side({ m, emphasis }: { m: RoundMetrics; emphasis?: boolean }) {
+const en = {
+  round: "Round",
+  finished: "finished",
+  median: "median",
+  ease: "ease",
+  changed: "What changed · ",
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    round: "Ronde",
+    finished: "selesai",
+    median: "median",
+    ease: "kemudahan",
+    changed: "Yang diubah · ",
+  },
+};
+
+function Side({ m, emphasis, t }: { m: RoundMetrics; emphasis?: boolean; t: typeof en }) {
   return (
     <div className="min-w-0">
-      <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Round {m.roundNumber}</p>
+      <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.round} {m.roundNumber}</p>
       <p className={cn("mt-1 text-3xl font-semibold tracking-tight tabular sm:text-4xl", emphasis && "text-ink")}>
         {m.finished}/{m.testers}
-        <span className="ml-2 text-base font-normal text-muted">finished</span>
+        <span className="ml-2 text-base font-normal text-muted">{t.finished}</span>
       </p>
       <p className="mt-1 text-sm text-ink-soft tabular">
-        median {fmtDuration(m.medianTimeMs)} · ease {m.avgEase ?? "—"}/5
+        {t.median} {fmtDuration(m.medianTimeMs)} · {t.ease} {m.avgEase ?? "—"}/5
       </p>
     </div>
   );
@@ -30,17 +52,19 @@ export function RoundCompare({
   round?: Round;
   compact?: boolean;
 }) {
-  const rows = compareRows(before, after);
+  const lang = useLang();
+  const t = COPY[lang];
+  const rows = compareRows(before, after, lang);
   return (
     <div className="grid gap-5">
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3 sm:gap-6">
-        <Side m={before} />
+        <Side m={before} t={t} />
         <ArrowRight className="mb-3 size-5 text-muted" aria-hidden />
-        <Side m={after} emphasis />
+        <Side m={after} emphasis t={t} />
       </div>
       {round?.changeNote && (
         <p className="text-[15px] leading-relaxed text-ink">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">What changed · </span>
+          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.changed}</span>
           <span className="mark">{round.changeNote}</span>
         </p>
       )}

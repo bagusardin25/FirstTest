@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/site";
 import { DogfoodRecorder } from "@/components/dogfood-recorder";
+import { LangProvider } from "@/components/lang";
+import { getLang } from "@/lib/i18n-server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -38,12 +40,15 @@ export const viewport: Viewport = {
   themeColor: "#f7f6f2",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={lang} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        {children}
-        <DogfoodRecorder />
+        <LangProvider lang={lang}>
+          {children}
+          <DogfoodRecorder />
+        </LangProvider>
       </body>
     </html>
   );

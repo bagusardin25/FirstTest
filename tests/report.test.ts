@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDetail } from "@/lib/metrics";
-import { iterationMarkdown } from "@/lib/report";
+import { compareRows, iterationMarkdown } from "@/lib/report";
 import type { Session } from "@/lib/types";
 import { sampleRounds, sampleSessions, sampleTest } from "@/mocks/sample-test";
 
@@ -20,5 +20,24 @@ describe("iteration log export", () => {
     const visitor: Session = { ...sampleSessions[9], id: "visitor-1", isSample: undefined, testerName: "Visitor" };
     const md = iterationMarkdown(detail([...sampleSessions, visitor]));
     expect(md).toContain("from 10 fixture sessions (not real testers) plus 1 session recorded from visitors trying the sample.");
+  });
+});
+
+describe("iteration log export in Bahasa Indonesia", () => {
+  const [r1, r2] = buildDetail(sampleSessions, sampleRounds).metricsByRound;
+  it("translates compare labels and says poin for percentage points", () => {
+    const [finished, median] = compareRows(r1, r2, "id");
+    expect(finished).toMatchObject({ label: "Menyelesaikan tugas", d: "+60 poin" });
+    expect(median.label).toBe("Waktu median sampai selesai");
+    expect(compareRows(r1, r2)[0]).toMatchObject({ label: "Finished the task", d: "+60 pts" });
+  });
+  it("writes the Markdown headings and the sample note in Indonesian", () => {
+    const md = iterationMarkdown(detail(sampleSessions), "id");
+    expect(md.startsWith("## Yang kami pelajari dari pengujian")).toBe(true);
+    expect(md).toContain("_DATA SAMPEL — dibuat oleh FirstTest dari 10 sesi contoh (bukan penguji sungguhan)._");
+    expect(md).toContain("### Ronde 1 → Ronde 2");
+    expect(md).toContain("**Di mana orang tersangkut di Ronde 1:**");
+    // data stays as the builder wrote it
+    expect(md).toContain(`**Tugas untuk penguji:** “${sampleTest.task}”`);
   });
 });

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLang } from "@/components/lang";
 import { ApiError, getTest } from "@/lib/api";
+import type { Lang } from "@/lib/i18n";
 import type { TestDetail } from "@/lib/types";
 
 export type LoadState =
@@ -9,8 +11,17 @@ export type LoadState =
   | { status: "error"; code: number; message: string }
   | { status: "ready"; data: TestDetail };
 
+/** message null = no readable error; the fallback text is picked at render time, in the reader's language */
+type Loaded = Exclude<LoadState, { status: "error" }> | { status: "error"; code: number; message: string | null };
+
+const FALLBACK: Record<Lang, string> = {
+  en: "Could not load this test.",
+  id: "Tes ini tidak bisa dimuat.",
+};
+
 export function useTestDetail(id: string, key: string, you?: string) {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const lang = useLang();
+  const [loaded, setState] = useState<Loaded>({ status: "loading" });
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
@@ -24,7 +35,7 @@ export function useTestDetail(id: string, key: string, you?: string) {
           setState({
             status: "error",
             code: e instanceof ApiError ? e.status : 0,
-            message: e instanceof Error ? e.message : "Could not load this test.",
+            message: e instanceof Error ? e.message : null,
           }),
       );
     return () => {
@@ -33,5 +44,7 @@ export function useTestDetail(id: string, key: string, you?: string) {
   }, [id, key, you, nonce]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const state: LoadState =
+    loaded.status === "error" ? { ...loaded, message: loaded.message ?? FALLBACK[lang] } : loaded;
   return { state, reload };
 }

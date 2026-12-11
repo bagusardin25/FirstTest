@@ -4,7 +4,9 @@
 // Records clicks, page changes and timing only. Never reads keystrokes or the
 // value of any input. Only active for a tester session (?ft=<sessionId>), which
 // is kept in sessionStorage so it survives page loads inside the prototype.
+// The tester link also passes the tester's language (&ftl=en|id) for the task bar.
 
+import { isLang, type Lang } from "./i18n";
 import type { EventTarget as FtTarget, TestEvent } from "./types";
 
 /** Put this attribute on FirstTest's own UI so clicks and DOM changes there are ignored. */
@@ -33,6 +35,8 @@ export interface RecState {
   sent: number;
   /** last URL we recorded, to spot page changes (also across full page loads) */
   lastUrl: string;
+  /** the tester's language for the task bar (?ftl=); sessions stored before it existed read as "en" */
+  lang?: Lang;
 }
 
 type Send = (sessionId: string, events: TestEvent[]) => Promise<unknown>;
@@ -70,12 +74,17 @@ export function getSnapshot(): RecState | null {
 export function getServerSnapshot(): RecState | null {
   return null;
 }
+/** The running session's task-bar language ("en" when none, or for sessions stored before ?ftl=). */
+export function sessionLang(): Lang {
+  return getSnapshot()?.lang ?? "en";
+}
 
 // ── helpers ────────────────────────────────────────────────────
-/** pathname + search, without our own ?ft= parameter */
+/** pathname + search, without our own ?ft= and ?ftl= parameters */
 export function cleanUrl(href = window.location.href): string {
   const u = new URL(href, window.location.origin);
   u.searchParams.delete("ft");
+  u.searchParams.delete("ftl");
   return u.pathname + u.search;
 }
 
@@ -163,10 +172,20 @@ const now = () => (state ? Date.now() - state.startedAt : 0);
  */
 export function init(testId: string): boolean {
   load();
-  const ft = new URL(window.location.href).searchParams.get("ft");
+  const params = new URL(window.location.href).searchParams;
+  const ft = params.get("ft");
   if (ft && state?.sessionId !== ft && !endedIds().includes(ft)) {
     const url = cleanUrl();
-    set({ sessionId: ft, testId, startedAt: Date.now(), events: [{ t: 0, type: "start", url }], sent: 0, lastUrl: url });
+    const ftl = params.get("ftl");
+    set({
+      sessionId: ft,
+      testId,
+      startedAt: Date.now(),
+      events: [{ t: 0, type: "start", url }],
+      sent: 0,
+      lastUrl: url,
+      lang: isLang(ftl) ? ftl : "en",
+    });
   }
   return !!state && state.testId === testId;
 }

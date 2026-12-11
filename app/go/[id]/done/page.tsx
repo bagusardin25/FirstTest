@@ -3,22 +3,65 @@
 import { Check } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
+import { LangSwitch, useLang } from "@/components/lang";
 import { Logo } from "@/components/site";
 import { Button, ButtonLink, Card, Field, Textarea } from "@/components/ui/primitives";
 import { endSession } from "@/lib/api";
 import { cn } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
 import { Tape } from "@/components/ui/tape";
 import { SAMPLE_OWNER_KEY, SAMPLE_TEST_ID } from "@/mocks/sample-test";
 
-const SCALE = [
-  [1, "Very hard"],
-  [2, "Hard"],
-  [3, "Okay"],
-  [4, "Easy"],
-  [5, "Very easy"],
-] as const;
+const SCALE = [1, 2, 3, 4, 5] as const;
+
+const en = {
+  scale: ["Very hard", "Hard", "Okay", "Easy", "Very easy"],
+  thanks: "Thank you — that really helps.",
+  previewSkipped: "Preview build: this run skipped the task, so nothing was recorded.",
+  saved: "Your session is in the builder’s dashboard. You can close this tab.",
+  seeSample: "See your session on the sample dashboard",
+  building: "Building something too?",
+  buildingHint: "Make your own hallway test in a minute — no signup.",
+  create: "Create a test",
+  gaveUp: "You gave up — that’s useful too",
+  finished: "Task finished",
+  howEasy: "How easy was that?",
+  legend: "Ease rating from 1 (very hard) to 5 (very easy)",
+  comment: "Anything confusing? (optional)",
+  commentPlaceholder: "I couldn’t find where to change the day…",
+  sendError: "Couldn’t send. Check your connection and try again.",
+  send: "Send feedback",
+  pickFirst: "Pick a number first.",
+  previewNote:
+    "Preview build: the recorder for prototypes on other sites (t.js) isn’t built yet, so this run skipped the task. Test ID ",
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    scale: ["Sangat sulit", "Sulit", "Biasa", "Mudah", "Sangat mudah"],
+    thanks: "Terima kasih — ini sangat membantu.",
+    previewSkipped: "Versi pratinjau: percobaan ini melewati tugas, jadi tidak ada yang direkam.",
+    saved: "Sesimu sudah masuk ke dashboard pembuat. Kamu boleh menutup tab ini.",
+    seeSample: "Lihat sesimu di dashboard sampel",
+    building: "Sedang membuat sesuatu juga?",
+    buildingHint: "Buat tes kegunaanmu sendiri dalam semenit — tanpa daftar akun.",
+    create: "Buat tes",
+    gaveUp: "Kamu menyerah — itu juga berguna",
+    finished: "Tugas selesai",
+    howEasy: "Seberapa mudah tadi?",
+    legend: "Nilai kemudahan dari 1 (sangat sulit) sampai 5 (sangat mudah)",
+    comment: "Ada yang membingungkan? (opsional)",
+    commentPlaceholder: "Aku tidak menemukan tempat untuk mengganti harinya…",
+    sendError: "Gagal mengirim. Cek koneksimu lalu coba lagi.",
+    send: "Kirim masukan",
+    pickFirst: "Pilih angka dulu.",
+    previewNote:
+      "Versi pratinjau: perekam untuk prototipe di situs lain (t.js) belum dibuat, jadi percobaan ini melewati tugas. ID tes ",
+  },
+};
 
 function DoneInner() {
+  const t = COPY[useLang()];
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
   const sessionId = sp.get("session") ?? "";
@@ -50,25 +93,21 @@ function DoneInner() {
         <span className="pop-in flex size-10 items-center justify-center rounded-full bg-pass text-white">
           <Check className="size-5" aria-hidden />
         </span>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">Thank you — that really helps.</h1>
-        <p className="mt-2 text-ink-soft">
-          {preview
-            ? "Preview build: this run skipped the task, so nothing was recorded."
-            : "Your session is in the builder’s dashboard. You can close this tab."}
-        </p>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight">{t.thanks}</h1>
+        <p className="mt-2 text-ink-soft">{preview ? t.previewSkipped : t.saved}</p>
         {id === SAMPLE_TEST_ID && !preview && (
           <ButtonLink
             href={`/d/${SAMPLE_TEST_ID}?key=${SAMPLE_OWNER_KEY}${sessionId ? `&you=${encodeURIComponent(sessionId)}` : ""}`}
             className="mt-6"
           >
-            See your session on the sample dashboard
+            {t.seeSample}
           </ButtonLink>
         )}
         <Card className="mt-8 p-5">
-          <p className="font-medium">Building something too?</p>
-          <p className="mt-1 text-sm text-ink-soft">Make your own hallway test in a minute — no signup.</p>
+          <p className="font-medium">{t.building}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t.buildingHint}</p>
           <ButtonLink href="/new" variant="secondary" className="mt-4">
-            Create a test
+            {t.create}
           </ButtonLink>
         </Card>
       </div>
@@ -77,13 +116,13 @@ function DoneInner() {
   return (
     <form onSubmit={submit} className="stagger mt-10 grid gap-6">
       <div>
-        <Tape as="p">{outcome === "gave_up" ? "You gave up — that’s useful too" : "Task finished"}</Tape>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">How easy was that?</h1>
+        <Tape as="p">{outcome === "gave_up" ? t.gaveUp : t.finished}</Tape>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">{t.howEasy}</h1>
       </div>
       <fieldset>
-        <legend className="sr-only">Ease rating from 1 (very hard) to 5 (very easy)</legend>
+        <legend className="sr-only">{t.legend}</legend>
         <div className="grid grid-cols-5 gap-2">
-          {SCALE.map(([n, label]) => (
+          {SCALE.map((n, i) => (
             <label
               key={n}
               className={cn(
@@ -100,35 +139,34 @@ function DoneInner() {
                 onChange={() => setEase(n)}
               />
               <span className="font-mono text-xl font-semibold tabular">{n}</span>
-              <span className="text-[11px] leading-tight text-muted sm:text-xs">{label}</span>
+              <span className="text-[11px] leading-tight text-muted sm:text-xs">{t.scale[i]}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      <Field label="Anything confusing? (optional)" htmlFor="comment">
+      <Field label={t.comment} htmlFor="comment">
         <Textarea
           id="comment"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="I couldn’t find where to change the day…"
+          placeholder={t.commentPlaceholder}
           maxLength={500}
         />
       </Field>
       {state === "error" && (
         <p className="text-sm text-fail" role="alert">
-          Couldn’t send. Check your connection and try again.
+          {t.sendError}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" disabled={!ease} loading={state === "sending"}>
-          Send feedback
+          {t.send}
         </Button>
-        {!ease && <span className="text-sm text-muted">Pick a number first.</span>}
+        {!ease && <span className="text-sm text-muted">{t.pickFirst}</span>}
       </div>
       {preview && (
         <p className="text-sm text-muted">
-          Preview build: the recorder for prototypes on other sites (t.js) isn’t built yet, so this run skipped the
-          task. Test ID <span className="font-mono">{id}</span>.
+          {t.previewNote}<span className="font-mono">{id}</span>.
         </p>
       )}
     </form>
@@ -139,7 +177,10 @@ export default function DonePage() {
   return (
     <main className="ruled-paper flex flex-1 flex-col">
       <div className="mx-auto w-full max-w-xl px-4 py-8 sm:py-14">
-        <Logo />
+        <div className="flex items-center justify-between gap-4">
+          <Logo />
+          <LangSwitch />
+        </div>
         <Suspense>
           <DoneInner />
         </Suspense>
