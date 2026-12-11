@@ -3,30 +3,130 @@
 import { withScheme } from "@/lib/url";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useLang } from "@/components/lang";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { TaskBarPreview } from "@/components/task-bar-preview";
 import { Button, ButtonLink, Card, CopyField, Field, Input, Textarea } from "@/components/ui/primitives";
 import { createTest, USE_MOCK } from "@/lib/api";
+import type { Lang } from "@/lib/i18n";
 import type { CreateTestResult } from "@/lib/types";
 import { Tape } from "@/components/ui/tape";
 
-type Errors = Partial<Record<"name" | "prototypeUrl" | "task" | "form", string>>;
+const en = {
+  created: "Test created",
+  taskQuote: (task: string) => `Task: “${task}”`,
+  previewMode: "Preview mode: this test is stored in your browser only until the backend is connected.",
+  snippetLabel: "1 · Paste before </body> in your prototype",
+  snippetHint: "It does nothing for normal visitors — only for people who arrive through your tester link.",
+  linkLabel: "2 · Send this link to five people",
+  dashboardLabel: "3 · Your private dashboard",
+  dashboardHint: "Bookmark it. Anyone with this link can see your results; there is no login.",
+  openDashboard: "Open dashboard",
+  tryLink: "Try the tester link yourself",
+  title: "Create a test",
+  intro: "One prototype, one task. You will get a script tag, a tester link and a private dashboard.",
+  noPrototype: "No prototype yet? Use any website to try it — your campus site works.",
+  fillExample: "Fill in an example",
+  exampleFilled: "Example filled in.",
+  example: { name: "Campus Canteen", task: "Order a coffee for pickup at 10 am." },
+  name: "Prototype name",
+  link: "Prototype link",
+  linkHint: "Where testers start. Any site where you can add a script tag.",
+  task: "The task",
+  taskHint: "One action in plain words. Don’t name the button — see if they find it.",
+  taskPlaceholder: "Book a study room for tomorrow at 3 pm.",
+  success: "Success page (optional)",
+  successHint: "If the URL contains this, the tester finished. Otherwise testers press “I’m done”.",
+  builder: "Your name (shown to testers)",
+  builderHint: "Testers help friends, not strangers.",
+  creating: "Creating…",
+  create: "Create test",
+  previewLabel: "Live preview",
+  testersSee: "What testers will see",
+  yourPrototype: "your prototype",
+  err: {
+    name: "Give your prototype a short name.",
+    url: "Enter a link like brewlist.vercel.app",
+    taskShort: "Describe one thing testers should try, e.g. “Sign up for the waitlist.”",
+    taskLong: "Keep the task under 160 characters — one action, one sentence.",
+    fallback: "Something went wrong. Try again.",
+  },
+  /** API messages the form can show, by their English text */
+  server: {} as Record<string, string>,
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    created: "Tes dibuat",
+    taskQuote: (task) => `Tugas: “${task}”`,
+    previewMode: "Mode pratinjau: tes ini hanya tersimpan di browsermu sampai backend tersambung.",
+    snippetLabel: "1 · Tempel sebelum </body> di prototipemu",
+    snippetHint: "Tidak berpengaruh untuk pengunjung biasa — hanya untuk orang yang datang lewat link pengujimu.",
+    linkLabel: "2 · Kirim link ini ke lima orang",
+    dashboardLabel: "3 · Dashboard privatmu",
+    dashboardHint: "Simpan sebagai bookmark. Siapa pun yang punya link ini bisa melihat hasilmu; tidak ada login.",
+    openDashboard: "Buka dashboard",
+    tryLink: "Coba link penguji sendiri",
+    title: "Buat tes",
+    intro: "Satu prototipe, satu tugas. Kamu akan mendapat tag script, link penguji, dan dashboard privat.",
+    noPrototype: "Belum punya prototipe? Pakai website apa saja untuk mencoba — web kampusmu juga bisa.",
+    fillExample: "Isi dengan contoh",
+    exampleFilled: "Contoh sudah diisi.",
+    example: { name: "Kantin Kampus", task: "Pesan kopi untuk diambil jam 10 pagi." },
+    name: "Nama prototipe",
+    link: "Link prototipe",
+    linkHint: "Tempat penguji mulai. Situs apa saja yang bisa kamu tambahi tag script.",
+    task: "Tugasnya",
+    taskHint: "Satu tindakan dengan kata-kata sederhana. Jangan sebut tombolnya — lihat apakah mereka menemukannya.",
+    taskPlaceholder: "Pesan ruang belajar untuk besok jam 3 sore.",
+    success: "Halaman sukses (opsional)",
+    successHint: "Kalau URL memuat teks ini, penguji dianggap selesai. Kalau tidak, penguji menekan “Selesai”.",
+    builder: "Namamu (ditampilkan ke penguji)",
+    builderHint: "Penguji membantu teman, bukan orang asing.",
+    creating: "Membuat…",
+    create: "Buat tes",
+    previewLabel: "Pratinjau langsung",
+    testersSee: "Yang akan dilihat penguji",
+    yourPrototype: "prototipemu",
+    err: {
+      name: "Beri prototipemu nama singkat.",
+      url: "Masukkan link seperti brewlist.vercel.app",
+      taskShort: "Tulis satu hal yang perlu dicoba penguji, misalnya “Gabung daftar tunggu.”",
+      taskLong: "Buat tugasnya di bawah 160 karakter — satu tindakan, satu kalimat.",
+      fallback: "Ada yang salah. Coba lagi.",
+    },
+    server: {
+      "Give your prototype a short name.": "Beri prototipemu nama singkat.",
+      "Enter the full prototype link, starting with https://": "Masukkan link prototipe lengkap, diawali https://",
+      "The task should be one sentence, 8–160 characters.": "Tugasnya cukup satu kalimat, 8–160 karakter.",
+      "Something went wrong on our side.": "Ada masalah di sisi kami.",
+    },
+  },
+};
+
+type ErrKey = Exclude<keyof typeof en.err, "fallback">;
+/** field errors are COPY keys, so they follow the language switch */
+type Errors = Partial<Record<"name" | "prototypeUrl" | "task", ErrKey>> & {
+  /** a message from the API, or null for our own fallback text */
+  form?: string | null;
+};
 
 function validate(v: { name: string; prototypeUrl: string; task: string }): Errors {
   const e: Errors = {};
-  if (v.name.trim().length < 2) e.name = "Give your prototype a short name.";
+  if (v.name.trim().length < 2) e.name = "name";
   try {
     const u = new URL(withScheme(v.prototypeUrl));
     if (!/^https?:$/.test(u.protocol)) throw new Error();
   } catch {
-    e.prototypeUrl = "Enter a link like brewlist.vercel.app";
+    e.prototypeUrl = "url";
   }
-  if (v.task.trim().length < 8) e.task = "Describe one thing testers should try, e.g. “Sign up for the waitlist.”";
-  else if (v.task.length > 160) e.task = "Keep the task under 160 characters — one action, one sentence.";
+  if (v.task.trim().length < 8) e.task = "taskShort";
+  else if (v.task.length > 160) e.task = "taskLong";
   return e;
 }
 
 export default function NewTestPage() {
+  const t = COPY[useLang()];
   const [values, setValues] = useState({
     name: "",
     builderName: "",
@@ -37,12 +137,27 @@ export default function NewTestPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CreateTestResult | null>(null);
+  const [exampleFilled, setExampleFilled] = useState(false);
 
   const set = (k: keyof typeof values) => (e: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     // clear a field's error as soon as the user edits it
     setErrors((er) => (er[k as keyof Errors] ? { ...er, [k]: undefined } : er));
   };
+
+  // A first-time builder often has no prototype yet: fill a ready example
+  // (any site works) so they can see the whole flow. Keeps a typed builder name.
+  function fillExample() {
+    setValues((v) => ({
+      ...v,
+      name: t.example.name,
+      prototypeUrl: "https://example.com",
+      task: t.example.task,
+      successUrlContains: "",
+    }));
+    setErrors({});
+    setExampleFilled(true);
+  }
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
@@ -64,11 +179,13 @@ export default function NewTestPage() {
       setResult(r);
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setErrors({ form: err instanceof Error ? err.message : "Something went wrong. Try again." });
+      setErrors({ form: err instanceof Error ? err.message : null });
     } finally {
       setLoading(false);
     }
   }
+
+  const formError = errors.form === null ? t.err.fallback : errors.form && (t.server[errors.form] ?? errors.form);
 
   return (
     <>
@@ -77,47 +194,46 @@ export default function NewTestPage() {
         {result ? (
           <section className="stagger mx-auto grid max-w-2xl gap-8">
             <div>
-              <Tape as="p">Test created</Tape>
+              <Tape as="p">{t.created}</Tape>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight">{result.test.name}</h1>
-              <p className="mt-2 text-ink-soft">Task: “{result.test.task}”</p>
-              {USE_MOCK && (
-                <p className="mt-3 text-sm text-muted">
-                  Preview mode: this test is stored in your browser only until the backend is connected.
-                </p>
-              )}
+              <p className="mt-2 text-ink-soft">{t.taskQuote(result.test.task)}</p>
+              {USE_MOCK && <p className="mt-3 text-sm text-muted">{t.previewMode}</p>}
             </div>
             <Card className="grid gap-6 p-5 sm:p-6">
+              <CopyField label={t.snippetLabel} value={result.snippet} hint={t.snippetHint} />
+              <CopyField label={t.linkLabel} value={result.testerLink} />
               <CopyField
-                label="1 · Paste before </body> in your prototype"
-                value={result.snippet}
-                hint="It does nothing for normal visitors — only for people who arrive through your tester link."
-              />
-              <CopyField label="2 · Send this link to five people" value={result.testerLink} />
-              <CopyField
-                label="3 · Your private dashboard"
+                label={t.dashboardLabel}
                 value={result.dashboardLink}
                 openHref={result.dashboardLink.replace(window.location.origin, "")}
-                hint="Bookmark it. Anyone with this link can see your results; there is no login."
+                hint={t.dashboardHint}
               />
             </Card>
             <div className="flex flex-col gap-3 sm:flex-row">
               <ButtonLink href={result.dashboardLink.replace(window.location.origin, "")} size="lg">
-                Open dashboard <ArrowRight className="size-4" aria-hidden />
+                {t.openDashboard} <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
               <ButtonLink href={result.testerLink.replace(window.location.origin, "")} size="lg" variant="secondary">
-                Try the tester link yourself
+                {t.tryLink}
               </ButtonLink>
             </div>
           </section>
         ) : (
           <div className="stagger grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
             <section>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Create a test</h1>
-              <p className="mt-2 max-w-lg text-ink-soft">
-                One prototype, one task. You will get a script tag, a tester link and a private dashboard.
-              </p>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t.title}</h1>
+              <p className="mt-2 max-w-lg text-ink-soft">{t.intro}</p>
+              <div className="mt-3 flex max-w-lg flex-wrap items-center gap-x-3 gap-y-2">
+                <p className="text-sm text-muted">{t.noPrototype}</p>
+                <Button type="button" variant="secondary" size="sm" onClick={fillExample}>
+                  {t.fillExample}
+                </Button>
+                <span className="sr-only" aria-live="polite">
+                  {exampleFilled ? t.exampleFilled : ""}
+                </span>
+              </div>
               <form onSubmit={onSubmit} noValidate className="mt-8 grid max-w-xl gap-5">
-                <Field label="Prototype name" htmlFor="name" error={errors.name}>
+                <Field label={t.name} htmlFor="name" error={errors.name && t.err[errors.name]}>
                   <Input
                     id="name"
                     value={values.name}
@@ -129,10 +245,10 @@ export default function NewTestPage() {
                   />
                 </Field>
                 <Field
-                  label="Prototype link"
+                  label={t.link}
                   htmlFor="prototypeUrl"
-                  error={errors.prototypeUrl}
-                  hint="Where testers start. Any site where you can add a script tag."
+                  error={errors.prototypeUrl && t.err[errors.prototypeUrl]}
+                  hint={t.linkHint}
                 >
                   <Input
                     id="prototypeUrl"
@@ -145,27 +261,18 @@ export default function NewTestPage() {
                     aria-describedby={errors.prototypeUrl ? "prototypeUrl-error" : "prototypeUrl-hint"}
                   />
                 </Field>
-                <Field
-                  label="The task"
-                  htmlFor="task"
-                  error={errors.task}
-                  hint="One action in plain words. Don’t name the button — see if they find it."
-                >
+                <Field label={t.task} htmlFor="task" error={errors.task && t.err[errors.task]} hint={t.taskHint}>
                   <Textarea
                     id="task"
                     value={values.task}
                     onChange={set("task")}
-                    placeholder="Book a study room for tomorrow at 3 pm."
+                    placeholder={t.taskPlaceholder}
                     invalid={!!errors.task}
                     maxLength={200}
                     aria-describedby={errors.task ? "task-error" : "task-hint"}
                   />
                 </Field>
-                <Field
-                  label="Success page (optional)"
-                  htmlFor="successUrlContains"
-                  hint="If the URL contains this, the tester finished. Otherwise testers press “I’m done”."
-                >
+                <Field label={t.success} htmlFor="successUrlContains" hint={t.successHint}>
                   <Input
                     id="successUrlContains"
                     value={values.successUrlContains}
@@ -175,7 +282,7 @@ export default function NewTestPage() {
                     aria-describedby="successUrlContains-hint"
                   />
                 </Field>
-                <Field label="Your name (shown to testers)" htmlFor="builderName" hint="Testers help friends, not strangers.">
+                <Field label={t.builder} htmlFor="builderName" hint={t.builderHint}>
                   <Input
                     id="builderName"
                     value={values.builderName}
@@ -185,20 +292,20 @@ export default function NewTestPage() {
                     aria-describedby="builderName-hint"
                   />
                 </Field>
-                {errors.form && (
+                {formError && (
                   <p className="flex items-center gap-2 rounded-lg bg-fail-soft px-3 py-2 text-sm text-fail" role="alert">
-                    <CircleAlert className="size-4" aria-hidden /> {errors.form}
+                    <CircleAlert className="size-4" aria-hidden /> {formError}
                   </p>
                 )}
                 <div>
                   <Button type="submit" size="lg" loading={loading}>
-                    {loading ? "Creating…" : "Create test"}
+                    {loading ? t.creating : t.create}
                   </Button>
                 </div>
               </form>
             </section>
-            <aside className="lg:pt-24" aria-label="Live preview">
-              <Tape as="p" className="mb-3">What testers will see</Tape>
+            <aside className="lg:pt-24" aria-label={t.previewLabel}>
+              <Tape as="p" className="mb-3">{t.testersSee}</Tape>
               <div className="rounded-xl border border-dashed border-line-strong/60 bg-surface p-4">
                 <div className="mb-4 grid gap-2" aria-hidden>
                   <div className="h-3 w-1/3 rounded bg-line" />
@@ -209,7 +316,7 @@ export default function NewTestPage() {
                     <div className="h-14 rounded-lg bg-canvas" />
                   </div>
                   <p className="pt-1 text-center font-mono text-[11px] text-muted">
-                    {values.prototypeUrl ? values.prototypeUrl.replace(/^https?:\/\//, "") : "your prototype"}
+                    {values.prototypeUrl ? values.prototypeUrl.replace(/^https?:\/\//, "") : t.yourPrototype}
                   </p>
                 </div>
                 <TaskBarPreview task={values.task} />
