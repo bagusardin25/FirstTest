@@ -1,0 +1,272 @@
+// FirstTest recorder core. Framework-free on purpose: the sample prototype uses
+// it directly today, and P6 bundles this same file into /t.js for any prototype.
+//
+// Records clicks, page changes and timing only. Never reads keystrokes or the
+// value of any input. Only active for a tester session (?ft=<sessionId>), which
+// is kept in sessionStorage so it survives page loads inside the prototype.
+
+import type { EventTarget as FtTarget, TestEvent } from "./types";
+
+/** Put this attribute on FirstTest's own UI so clicks and DOM changes there are ignored. */
+export const UI_ATTR = "data-firsttest-ui";
+
+const KEY = "firsttest.rec.v1";
+const ENDED_KEY = "firsttest.ended.v1";
+const CHANGE_WINDOW_MS = 1000;
+const NAV_POLL_MS = 250;
+/** a page change this soon after a click is credited to that click */
+const NAV_CREDIT_MS = 3000;
+const FLUSH_EVERY_MS = 4000;
+const INTERACTIVE =
+  'a[href],button,input,select,textarea,label,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=radio],[role=menuitem],[role=option],[onclick],[tabindex]:not([tabindex="-1"])';
+const LANDMARKS = new Set(["main", "header", "nav", "footer", "aside", "form", "dialog"]);
+
+export type Finish = "success" | "gave_up";
+
+export interface RecState {
+  sessionId: string;
+  testId: string;
+  /** epoch ms when this page first saw the session */
+  startedAt: number;
+  events: TestEvent[];
+  /** how many events the server already has */
+  sent: number;
+  /** last URL we recorded, to spot page changes (also across full page loads) */
+  lastUrl: string;
+}
+
+type Send = (sessionId: string, events: TestEvent[]) => Promise<unknown>;
+
+// ── tiny store (works with React's useSyncExternalStore) ─────────
+let state: RecState | null = null;
+let loaded = false;
+const listeners = new Set<() => void>();
+
+function load() {
+  if (loaded || typeof window === "undefined") return;
+  loaded = true;
+  try {
+    state = JSON.parse(window.sessionStorage.getItem(KEY) ?? "null");
+  } catch {
+    state = null;
+  }
+}
+function set(next: RecState | null) {
+  state = next;
+  if (next) window.sessionStorage.setItem(KEY, JSON.stringify(next));
+  else window.sessionStorage.removeItem(KEY);
+  listeners.forEach((l) => l());
+}
+export function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+export function getSnapshot(): RecState | null {
+  load();
+  return state;
+}
+export function getServerSnapshot(): RecState | null {
+  return null;
+}
+
+// ── helpers ────────────────────────────────────────────────────
+/** pathname + search, without our own ?ft= parameter */
+export function cleanUrl(href = window.location.href): string {
+  const u = new URL(href, window.location.origin);
+  u.searchParams.delete("ft");
+  return u.pathname + u.search;
+}
+
+function endedIds(): string[] {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(ENDED_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function textOf(n: Element): string {
+  const tag = n.tagName.toLowerCase();
+  // form fields: describe the field, never its value
+  if (tag === "input" || tag === "textarea" || tag === "select")
+    return (
+      n.getAttribute("aria-label") ||
+      n.getAttribute("placeholder") ||
+      n.getAttribute("name") ||
+      `${tag}${n.getAttribute("type") ? `[${n.getAttribute("type")}]` : ""}`
+    );
+  const raw =
+    n.getAttribute("aria-label") ||
+    (n instanceof HTMLImageElement ? n.alt : "") ||
+    (n instanceof HTMLElement ? n.innerText : n.textContent) ||
+    "";
+  const first = raw
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .find(Boolean);
+  if (!first) return tag;
+  return first.length > 40 ? `${first.slice(0, 39)}…` : first;
+}
+
+function selectorOf(n: Element): string {
+  const parts: string[] = [];
+  let cur: Element | null = n;
+  while (cur && cur !== document.body && parts.length < 4) {
+    const tag = cur.tagName.toLowerCase();
+    if (cur.id && !/[:«»]/.test(cur.id)) {
+      parts.unshift(`#${cur.id}`);
+      break;
+    }
+    let p = tag;
+    const role = cur.getAttribute("role");
+    if (role) p += `[role=${role}]`;
+    const parent: Element | null = cur.parentElement;
+    if (parent) {
+      const same = Array.from(parent.children).filter((c) => c.tagName === cur!.tagName);
+      if (same.length > 1) p += `:nth-of-type(${same.indexOf(cur) + 1})`;
+    }
+    parts.unshift(p);
+    if (LANDMARKS.has(tag)) break;
+    cur = parent;
+  }
+  return parts.join(" > ");
+}
+
+export function describe(el: Element): FtTarget {
+  const hit = el.closest(INTERACTIVE);
+  const node = hit ?? el;
+  const interactive = !!hit || getComputedStyle(node).cursor === "pointer";
+  return { tag: node.tagName.toLowerCase(), text: textOf(node), selector: selectorOf(node), interactive };
+}
+
+function push(e: TestEvent) {
+  if (!state) return;
+  set({ ...state, events: [...state.events, e] });
+}
+const now = () => (state ? Date.now() - state.startedAt : 0);
+
+// ── lifecycle ──────────────────────────────────────────────────
+
+/**
+ * Start a session when the page was opened with ?ft=<sessionId>, or resume the
+ * one already running in this tab. Returns true when recording should run.
+ */
+export function init(testId: string): boolean {
+  load();
+  const ft = new URL(window.location.href).searchParams.get("ft");
+  if (ft && state?.sessionId !== ft && !endedIds().includes(ft)) {
+    const url = cleanUrl();
+    set({ sessionId: ft, testId, startedAt: Date.now(), events: [{ t: 0, type: "start", url }], sent: 0, lastUrl: url });
+  }
+  return !!state && state.testId === testId;
+}
+
+let lastMutationAt = 0;
+
+/**
+ * Listen for clicks and page changes. Calls onSuccess once when the URL
+ * contains successUrlContains. Returns a function that stops listening.
+ */
+export function attach(opts: { successUrlContains?: string; send: Send; onSuccess: () => void }): () => void {
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  let succeeded = false;
+
+  const observer = new MutationObserver((records) => {
+    if (records.some((r) => !(r.target instanceof Element ? r.target : r.target.parentElement)?.closest(`[${UI_ATTR}]`)))
+      lastMutationAt = Date.now();
+  });
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+
+  function checkNav() {
+    if (!state) return;
+    const url = cleanUrl();
+    if (url !== state.lastUrl) {
+      const t = now();
+      // a slow page load still counts as the click "doing something"
+      let idx = -1;
+      for (let i = state.events.length - 1; i >= 0 && t - state.events[i].t <= NAV_CREDIT_MS; i--)
+        if (state.events[i].type === "click") {
+          idx = i;
+          break;
+        }
+      const events = state.events.map((e, i) => (i === idx ? { ...e, changed: true } : e));
+      set({ ...state, lastUrl: url, events: [...events, { t, type: "nav", url }] });
+    }
+    if (!succeeded && opts.successUrlContains && url.includes(opts.successUrlContains)) {
+      succeeded = true;
+      opts.onSuccess();
+    }
+  }
+
+  function onClick(ev: MouseEvent) {
+    const el = ev.target instanceof Element ? ev.target : null;
+    if (!el || !state || el.closest(`[${UI_ATTR}]`)) return;
+    const clickedAt = Date.now();
+    const url = cleanUrl();
+    const index = state.events.length;
+    const sessionId = state.sessionId;
+    push({
+      t: now(),
+      type: "click",
+      url,
+      x: Math.round(ev.clientX),
+      y: Math.round(ev.clientY),
+      target: describe(el),
+      changed: false,
+    });
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      if (!state || state.sessionId !== sessionId) return;
+      const changed = lastMutationAt >= clickedAt || cleanUrl() !== url;
+      if (changed)
+        set({ ...state, events: state.events.map((e, i) => (i === index ? { ...e, changed: true } : e)) });
+    }, CHANGE_WINDOW_MS);
+    timers.add(timer);
+  }
+
+  function flushSettled() {
+    if (!state) return;
+    // hold back recent events: a click may still be marked changed=true
+    const cutoff = now() - NAV_CREDIT_MS - 200;
+    let end = state.sent;
+    while (end < state.events.length && state.events[end].t <= cutoff) end++;
+    if (end === state.sent) return;
+    const batch = state.events.slice(state.sent, end);
+    set({ ...state, sent: end });
+    opts.send(state.sessionId, batch).catch(() => {});
+  }
+
+  window.addEventListener("click", onClick, true);
+  const navTimer = setInterval(checkNav, NAV_POLL_MS);
+  const flushTimer = setInterval(flushSettled, FLUSH_EVERY_MS);
+  checkNav();
+
+  return () => {
+    window.removeEventListener("click", onClick, true);
+    clearInterval(navTimer);
+    clearInterval(flushTimer);
+    timers.forEach(clearTimeout);
+    observer.disconnect();
+  };
+}
+
+/** End the session: record the final event, send what is left, stop recording in this tab. */
+export async function finish(outcome: Finish, send: Send) {
+  if (!state) return null;
+  const s = state;
+  const t = now();
+  const url = cleanUrl();
+  // clicks from the last second: settle `changed` now instead of waiting
+  const events: TestEvent[] = s.events.map((e) =>
+    e.type === "click" && !e.changed && t - e.t < CHANGE_WINDOW_MS + 200
+      ? { ...e, changed: lastMutationAt >= s.startedAt + e.t || e.url !== url }
+      : e,
+  );
+  events.push({ t, type: outcome === "success" ? "done" : "giveup", url });
+  window.sessionStorage.setItem(ENDED_KEY, JSON.stringify([...endedIds(), s.sessionId].slice(-20)));
+  set(null);
+  await send(s.sessionId, events.slice(s.sent)).catch(() => {});
+  return { sessionId: s.sessionId, testId: s.testId, durationMs: t };
+}
