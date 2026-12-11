@@ -61,6 +61,7 @@ export function TestingLog() {
   return (
     <section className="border-t border-line" aria-labelledby="testing-log-title">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <div className="reveal">
         <Tape as="p">Build log</Tape>
         <h2 id="testing-log-title" className="mt-3 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
           What testing changed — so far
@@ -69,11 +70,12 @@ export function TestingLog() {
           Each row is something we saw while running FirstTest’s own flows on phone and desktop, and what we changed
           because of it. Tested by the builder and an AI QA assistant — no outside testers yet.
         </p>
+        </div>
         <ol className="mt-8 border-t border-line">
           {FINDINGS.map((f, i) => (
             <li
               key={f.proof}
-              className="grid min-w-0 gap-3 border-b border-line py-5 md:grid-cols-[2rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] md:gap-6"
+              className="reveal grid min-w-0 gap-3 border-b border-line py-5 md:grid-cols-[2rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] md:gap-6"
             >
               <span className="font-mono text-sm text-muted tabular" aria-hidden>
                 {String(i + 1).padStart(2, "0")}

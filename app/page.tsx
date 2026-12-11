@@ -25,14 +25,14 @@ export default function Home() {
         {/* Hero: the outcome is visible before any scrolling */}
         <div className="ruled-paper">
         <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-14 lg:pt-16">
-          <div className="min-w-0 max-w-xl">
+          <div className="stagger min-w-0 max-w-xl">
             <Tape as="p">For student &amp; indie builders</Tape>
             <h1 className="mt-3 text-[2.05rem] leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl">
               Watch five friends try your prototype. Fix what they trip on.
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-ink-soft text-pretty">
               Paste one script tag, write one task, send a link. FirstTest records clicks, pages and pauses — then shows
-              who finished, where they got stuck, and <span className="mark">what changed after your fix</span>.
+              who finished, where they got stuck, and <span className="mark [--mark-delay:650ms]">what changed after your fix</span>.
             </p>
             {/* Phones: show the outcome before the fold; desktop shows the full card beside the copy */}
             <Link
@@ -71,7 +71,7 @@ export default function Home() {
             <p className="mt-3 text-sm text-muted">No signup. Testers install nothing.</p>
           </div>
 
-          <Card className="relative min-w-0 p-5 sm:p-7">
+          <Card className="rise-in relative min-w-0 p-5 [--d:180ms] [--mark-delay:900ms] [--tape-delay:520ms] sm:p-7">
             <TapeStrip className="-top-2.5 left-1/2 -translate-x-1/2 -rotate-2" />
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -105,7 +105,7 @@ export default function Home() {
                   ["Send the link to five people", "They do the task on your real prototype, with a small task bar at the bottom."],
                   ["Fix, then run Round 2", "Write what you changed. FirstTest compares the rounds and writes your “what we learned”."],
                 ].map(([title, body], i) => (
-                  <li key={title} className="grid grid-cols-[2rem_1fr] gap-4">
+                  <li key={title} className="reveal grid grid-cols-[2rem_1fr] gap-4">
                     <span className="flex size-8 items-center justify-center rounded-full border border-ink font-mono text-sm tabular" aria-hidden>
                       {i + 1}
                     </span>
@@ -118,13 +118,13 @@ export default function Home() {
               </ol>
             </div>
             <div className="flex min-w-0 flex-col gap-5">
-              <div>
+              <div className="reveal">
                 <Tape as="p" className="mb-3">Step 1 · your prototype</Tape>
                 <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 font-mono text-[13px] leading-relaxed text-ink-soft">
                   <code>{SNIPPET}</code>
                 </pre>
               </div>
-              <div>
+              <div className="reveal">
                 <Tape as="p" className="mb-3">Step 3 · what testers see — try it</Tape>
                 <TaskBarDemo task={sampleTest.task} />
               </div>
@@ -134,10 +134,10 @@ export default function Home() {
 
         {/* Positioning against what judges already know */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h2 className="reveal max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
             Analytics show what your traffic did. FirstTest shows whether five people could finish one task.
           </h2>
-          <div className="mt-8 overflow-x-auto">
+          <div className="reveal mt-8 overflow-x-auto">
             <table className="w-full min-w-[34rem] text-left text-[15px]">
               <thead>
                 <tr className="border-b border-line text-sm text-muted">
@@ -164,7 +164,7 @@ export default function Home() {
               </tbody>
             </table>
           </div>
-          <p className="mt-6 max-w-2xl text-ink-soft">
+          <p className="reveal mt-6 max-w-2xl text-ink-soft">
             Closer cousins are research platforms like Maze and Lyssna: full suites with accounts, participant
             panels and Figma prototype tests. FirstTest is the small version for the week before demo day — free,
             no account, one task on the prototype you already built, with the Round 1 → Round 2 comparison and the
@@ -178,7 +178,7 @@ export default function Home() {
         {/* Dogfooding (a lab-notebook entry, results only from real rounds) + honest limits */}
         <section className="border-t border-line">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-            <Card className="relative min-w-0 p-5 sm:p-7">
+            <Card className="reveal relative min-w-0 p-5 sm:p-7">
               <TapeStrip className="-top-2.5 left-8 rotate-1" />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Tape>Experiment 01</Tape>
@@ -231,7 +231,7 @@ export default function Home() {
                 counted from the recorded events. The four findings are rows 06–09 of the build log above.
               </p>
             </Card>
-            <div className="min-w-0 lg:pt-4">
+            <div className="reveal min-w-0 lg:pt-4">
               <h2 className="text-2xl font-semibold tracking-tight">Honest limits</h2>
               <ul className="mt-3 grid gap-2 text-ink-soft">
                 <li>• No screen video or heatmap images — clicks, pages and timing only.</li>
