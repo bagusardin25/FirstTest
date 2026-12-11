@@ -1,5 +1,6 @@
 // Turns a session's raw events into a readable step list for the expandable
 // tester row. Pure, so it can be unit-tested with the detectors.
+import type { Lang } from "./i18n";
 import { RAGE_WINDOW_MS } from "./metrics";
 import type { Session, SessionAnalysis } from "./types";
 
@@ -14,7 +15,38 @@ export interface Step {
 
 const q = (s?: string) => `“${s ?? "?"}”`;
 
-export function sessionSteps(session: Session, analysis: SessionAnalysis): Step[] {
+const en = {
+  start: "Started on",
+  nav: "Opened",
+  done: "Finished the task",
+  giveup: "Gave up",
+  rage: (label: string, n: number) => `Clicked ${label} ${n}× in a row`,
+  click: (label: string) => `Clicked ${label}`,
+  nothing: "nothing happened",
+  rageDetail: "rage clicks",
+  paused: (s: number) => `Paused ${s}s`,
+  thenGaveUp: "then gave up",
+  then: (label: string) => `then ${label}`,
+};
+const COPY: Record<Lang, typeof en> = {
+  en,
+  id: {
+    start: "Mulai di",
+    nav: "Membuka",
+    done: "Menyelesaikan tugas",
+    giveup: "Menyerah",
+    rage: (label, n) => `Klik ${label} ${n}× berturut-turut`,
+    click: (label) => `Klik ${label}`,
+    nothing: "tidak terjadi apa-apa",
+    rageDetail: "klik frustrasi",
+    paused: (s) => `Jeda ${s}s`,
+    thenGaveUp: "lalu menyerah",
+    then: (label) => `lalu ${label}`,
+  },
+};
+
+export function sessionSteps(session: Session, analysis: SessionAnalysis, lang: Lang = "en"): Step[] {
+  const t = COPY[lang];
   const events = [...session.events].sort((a, b) => a.t - b.t);
   const deadTimes = new Set(analysis.deadClicks.map((d) => d.t));
   const steps: Step[] = [];
@@ -31,23 +63,23 @@ export function sessionSteps(session: Session, analysis: SessionAnalysis): Step[
 
   for (const e of events) {
     if (swallowed.has(e.t)) continue;
-    if (e.type === "start") steps.push({ t: e.t, kind: "start", text: "Started on", detail: e.url });
-    else if (e.type === "nav") steps.push({ t: e.t, kind: "nav", text: "Opened", detail: e.url });
-    else if (e.type === "done") steps.push({ t: e.t, kind: "done", text: "Finished the task", detail: e.url });
-    else if (e.type === "giveup") steps.push({ t: e.t, kind: "giveup", text: "Gave up", detail: e.url });
+    if (e.type === "start") steps.push({ t: e.t, kind: "start", text: t.start, detail: e.url });
+    else if (e.type === "nav") steps.push({ t: e.t, kind: "nav", text: t.nav, detail: e.url });
+    else if (e.type === "done") steps.push({ t: e.t, kind: "done", text: t.done, detail: e.url });
+    else if (e.type === "giveup") steps.push({ t: e.t, kind: "giveup", text: t.giveup, detail: e.url });
     else if (e.type === "click") {
       const rage = rageAt.get(e.t);
       if (rage) {
         steps.push({
           t: e.t,
           kind: "rage",
-          text: `Clicked ${q(rage.label)} ${rage.count}× in a row`,
-          detail: deadTimes.has(e.t) ? "nothing happened" : "rage clicks",
+          text: t.rage(q(rage.label), rage.count),
+          detail: deadTimes.has(e.t) ? t.nothing : t.rageDetail,
         });
       } else if (deadTimes.has(e.t)) {
-        steps.push({ t: e.t, kind: "dead", text: `Clicked ${q(e.target?.text)}`, detail: "nothing happened" });
+        steps.push({ t: e.t, kind: "dead", text: t.click(q(e.target?.text)), detail: t.nothing });
       } else {
-        steps.push({ t: e.t, kind: "click", text: `Clicked ${q(e.target?.text)}` });
+        steps.push({ t: e.t, kind: "click", text: t.click(q(e.target?.text)) });
       }
     }
   }
@@ -56,8 +88,8 @@ export function sessionSteps(session: Session, analysis: SessionAnalysis): Step[
     steps.push({
       t: h.start + 1, // right after the event the pause follows
       kind: "pause",
-      text: `Paused ${Math.round((h.end - h.start) / 1000)}s`,
-      detail: h.nextLabel === "gave up" ? "then gave up" : `then ${q(h.nextLabel)}`,
+      text: t.paused(Math.round((h.end - h.start) / 1000)),
+      detail: h.nextLabel === "gave up" ? t.thenGaveUp : t.then(q(h.nextLabel)),
     });
   }
 

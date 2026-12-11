@@ -1,5 +1,6 @@
 // Pure analysis functions. Used by the mock layer now and the API routes later,
 // so the numbers a judge sees always come from the same rules.
+import type { Lang } from "./i18n";
 import type {
   Fix,
   Hesitation,
@@ -227,47 +228,93 @@ export function stuckPoints(sessions: Session[], analyses: SessionAnalysis[]): S
 
 const secs = (ms?: number) => (ms ? `${Math.round(ms / 1000)} s` : "");
 
+const fixEn = {
+  who: (n: number, of: number) => `${n} of ${of} testers`,
+  deadTitle: (l: string) => `Make “${l}” do something`,
+  deadEvidence: (who: string, l: string, url: string, count: number) =>
+    `${who} clicked “${l}” on ${url} and nothing happened (${count} dead click${count === 1 ? "" : "s"})`,
+  deadAlsoRage: (n: number) => `; ${n} of them clicked it again and again.`,
+  deadSuggestion: (l: string) =>
+    `People expect “${l}” to be clickable. Wire it to the next step, or restyle it so it no longer looks like a control.`,
+  rageTitle: (l: string) => `Give instant feedback on “${l}”`,
+  rageEvidence: (who: string, l: string, url: string, count: number) =>
+    `${who} clicked “${l}” again and again (${count} rage-click bursts) on ${url}.`,
+  rageSuggestion: `Show a pressed or loading state within 100 ms and say what happens next, so people don’t click again.`,
+  pauseTitle: (l: string) => `Make “${l}” easier to find`,
+  pauseEvidence: (who: string, l: string, url: string, pause: string) =>
+    `${who} paused ${pause} (median) on ${url} before “${l}”.`,
+  pauseSuggestion: (l: string) => `Put “${l}” where people look first, and label it with the words the task uses.`,
+  quitTitle: `Unblock the page where people quit`,
+  quitEvidence: (who: string, url: string) => `${who} gave up while on ${url}.`,
+  quitSuggestion: `Read their comments and look at their last clicks on that page. Remove or explain the step that stops them.`,
+};
+const FIX_COPY: Record<Lang, typeof fixEn> = {
+  en: fixEn,
+  id: {
+    who: (n, of) => `${n} dari ${of} penguji`,
+    deadTitle: (l) => `Buat “${l}” benar-benar berfungsi`,
+    deadEvidence: (who, l, url, count) =>
+      `${who} mengklik “${l}” di ${url}, tapi tidak terjadi apa-apa (${count} klik mati)`,
+    deadAlsoRage: (n) => `; ${n} di antaranya mengkliknya berulang kali.`,
+    deadSuggestion: (l) =>
+      `Orang mengira “${l}” bisa diklik. Sambungkan ke langkah berikutnya, atau ubah tampilannya supaya tidak terlihat seperti tombol.`,
+    rageTitle: (l) => `Beri respons instan saat “${l}” diklik`,
+    rageEvidence: (who, l, url, count) =>
+      `${who} mengklik “${l}” berulang kali (${count} rentetan klik frustrasi) di ${url}.`,
+    rageSuggestion: `Tampilkan status ditekan atau loading dalam 100 ms dan jelaskan apa yang terjadi berikutnya, supaya orang tidak mengklik lagi.`,
+    pauseTitle: (l) => `Buat “${l}” lebih mudah ditemukan`,
+    pauseEvidence: (who, l, url, pause) => `${who} berhenti ${pause} (median) di ${url} sebelum “${l}”.`,
+    pauseSuggestion: (l) => `Taruh “${l}” di tempat yang pertama dilihat orang, dan beri label dengan kata-kata dari tugasnya.`,
+    quitTitle: `Atasi hambatan di halaman tempat orang menyerah`,
+    quitEvidence: (who, url) => `${who} menyerah saat berada di ${url}.`,
+    quitSuggestion: `Baca komentar mereka dan lihat klik terakhir mereka di halaman itu. Hapus atau jelaskan langkah yang membuat mereka berhenti.`,
+  },
+};
+
 /** Rule-based "Top 3 fixes", built from the stuck points (there is no AI-written version).
  *  A rage burst on an element that is also dead-clicked folds into one "make it work" fix. */
-export function heuristicFixes(points: StuckPoint[], metrics: RoundMetrics | undefined): Fix[] {
+export function heuristicFixes(
+  points: StuckPoint[],
+  metrics: RoundMetrics | undefined,
+  lang: Lang = "en",
+): Fix[] {
   if (!metrics) return [];
+  const t = FIX_COPY[lang];
   const own = points.filter((p) => p.roundNumber === metrics.roundNumber);
   const deadSelectors = new Set(own.filter((p) => p.kind === "dead").map((p) => p.selector));
   const rageBySelector = new Map(own.filter((p) => p.kind === "rage").map((p) => [p.selector, p]));
   const fixes: Fix[] = [];
   for (const p of own) {
     if (fixes.length >= 3) break;
-    const who = `${p.testers} of ${metrics.testers} testers`;
+    const who = t.who(p.testers, metrics.testers);
     if (p.kind === "dead") {
       const rage = rageBySelector.get(p.selector);
       fixes.push({
-        title: `Make “${p.label}” do something`,
-        evidence:
-          `${who} clicked “${p.label}” on ${p.url} and nothing happened (${p.count} dead click${p.count === 1 ? "" : "s"})` +
-          (rage ? `; ${rage.testers} of them clicked it again and again.` : "."),
-        suggestion: `People expect “${p.label}” to be clickable. Wire it to the next step, or restyle it so it no longer looks like a control.`,
+        title: t.deadTitle(p.label),
+        evidence: t.deadEvidence(who, p.label, p.url, p.count) + (rage ? t.deadAlsoRage(rage.testers) : "."),
+        suggestion: t.deadSuggestion(p.label),
         source: "heuristic",
       });
     } else if (p.kind === "rage") {
       if (deadSelectors.has(p.selector)) continue;
       fixes.push({
-        title: `Give instant feedback on “${p.label}”`,
-        evidence: `${who} clicked “${p.label}” again and again (${p.count} rage-click bursts) on ${p.url}.`,
-        suggestion: `Show a pressed or loading state within 100 ms and say what happens next, so people don’t click again.`,
+        title: t.rageTitle(p.label),
+        evidence: t.rageEvidence(who, p.label, p.url, p.count),
+        suggestion: t.rageSuggestion,
         source: "heuristic",
       });
     } else if (p.kind === "hesitation") {
       fixes.push({
-        title: `Make “${p.label}” easier to find`,
-        evidence: `${who} paused ${secs(p.medianPauseMs)} (median) on ${p.url} before “${p.label}”.`,
-        suggestion: `Put “${p.label}” where people look first, and label it with the words the task uses.`,
+        title: t.pauseTitle(p.label),
+        evidence: t.pauseEvidence(who, p.label, p.url, secs(p.medianPauseMs)),
+        suggestion: t.pauseSuggestion(p.label),
         source: "heuristic",
       });
     } else if (p.kind === "gave_up") {
       fixes.push({
-        title: `Unblock the page where people quit`,
-        evidence: `${who} gave up while on ${p.url}.`,
-        suggestion: `Read their comments and look at their last clicks on that page. Remove or explain the step that stops them.`,
+        title: t.quitTitle,
+        evidence: t.quitEvidence(who, p.url),
+        suggestion: t.quitSuggestion,
         source: "heuristic",
       });
     }
@@ -278,6 +325,7 @@ export function heuristicFixes(points: StuckPoint[], metrics: RoundMetrics | und
 export function buildDetail(
   sessions: Session[],
   rounds: Round[],
+  lang: Lang = "en",
 ): {
   analyses: SessionAnalysis[];
   metricsByRound: RoundMetrics[];
@@ -293,6 +341,6 @@ export function buildDetail(
     analyses,
     metricsByRound,
     stuckPoints: points,
-    fixes: heuristicFixes(points, latestWithData),
+    fixes: heuristicFixes(points, latestWithData, lang),
   };
 }

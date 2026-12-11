@@ -133,3 +133,23 @@ describe("step list", () => {
     expect(steps.filter((x) => x.kind === "click" || x.kind === "dead")).toHaveLength(0);
   });
 });
+
+describe("Bahasa Indonesia", () => {
+  it("writes the rule-based fixes in Indonesian when asked", () => {
+    const { fixes } = buildDetail(sampleSessions, sampleRounds, "id");
+    const dead = fixes.find((f) => f.title === "Buat “Room B2 layout” benar-benar berfungsi");
+    expect(dead?.evidence).toBe(
+      "1 dari 5 penguji mengklik “Room B2 layout” di /demo-app/room/b2, tapi tidak terjadi apa-apa (1 klik mati).",
+    );
+    expect(fixes.map((f) => f.source)).toEqual(buildDetail(sampleSessions, sampleRounds).fixes.map((f) => f.source));
+  });
+  it("labels steps in Indonesian and keeps English as the default", () => {
+    const s = sampleSessions[0];
+    const en = sessionSteps(s, analyzeSession(s));
+    const id = sessionSteps(s, analyzeSession(s), "id");
+    expect(id.map((x) => x.t)).toEqual(en.map((x) => x.t));
+    expect(en[0].text).toBe("Started on");
+    expect(id[0].text).toBe("Mulai di");
+    expect(id.find((x) => x.kind === "pause")?.text).toMatch(/^Jeda \d+s$/);
+  });
+});
