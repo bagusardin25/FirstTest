@@ -154,7 +154,15 @@ export function roundMetrics(
   };
 }
 
-/** Group problems by element + kind, per round, ranked by how many testers hit them. */
+/** The page a URL belongs to: query strings dropped (one page, many dates/ids), hash routes (#/…) kept. */
+export function pagePath(url: string): string {
+  const hashAt = url.indexOf("#");
+  const hash = hashAt >= 0 ? url.slice(hashAt + 1) : "";
+  const path = (hashAt >= 0 ? url.slice(0, hashAt) : url).split("?")[0] || "/";
+  return hash.startsWith("/") ? `${path}#${hash.split("?")[0]}` : path;
+}
+
+/** Group problems by element + kind + page, per round, ranked by how many testers hit them. */
 export function stuckPoints(sessions: Session[], analyses: SessionAnalysis[]): StuckPoint[] {
   const byId = new Map(analyses.map((a) => [a.sessionId, a]));
   type Acc = StuckPoint & { testerSet: Set<string>; pauses: number[] };
@@ -167,6 +175,7 @@ export function stuckPoints(sessions: Session[], analyses: SessionAnalysis[]): S
     url: string,
     pause?: number,
   ) => {
+    url = pagePath(url);
     const key = `${s.roundNumber}|${kind}|${selector || label}|${url}`;
     const cur =
       acc.get(key) ??

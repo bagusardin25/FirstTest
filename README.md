@@ -9,7 +9,7 @@
 1. Open [firsttest-omega-ten.vercel.app](https://firsttest-omega-ten.vercel.app) → **Be a tester — 60 s** (no signup).
 2. Book a study room on the sample prototype (StudyNook) → reaching the booking page ends the task automatically → rate it.
 3. Press **See your session on the sample dashboard** → your session is in Round 2, with its step list, stuck points and the Round 1 → Round 2 comparison.
-4. Locally: `pnpm install && pnpm verify` *(not yet)*.
+4. Locally: `pnpm install && pnpm verify` (lint, typecheck, 20 unit tests, production build).
 
 ## How it works
 
@@ -20,11 +20,12 @@ A builder adds one script tag (`t.js`) to their prototype and writes one task. T
 | Part | Status |
 |---|---|
 | Landing, create test, tester pages, dashboard, iteration log UI | Built (P5) |
-| Sample prototype `/demo-app` (StudyNook) with live task bar | Built — the tester flow from `/go/demo` runs on it |
-| Recorder core `lib/recorder.ts` (clicks, pages, timing; no keystrokes) | Built; runs inside `/demo-app`. Bundling it as `/t.js` for other sites: not yet |
-| Data | **Sample fixture** (`mocks/sample-test.ts`, labelled “Sample data”) + sessions you record, kept in your browser’s localStorage until the backend lands |
-| API, database | not yet |
-| AI “Top 3 fixes” | not yet (rule-based fixes work now) |
+| Snippet `/t.js` (8 KB, clicks + pages + timing, no keystrokes) | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes |
+| API (`app/api/**`, contract in `BRIEF.md` §3) + Postgres (Neon) | Built and live. Dashboard links use a private key, stored only as a hash |
+| Sample test `demo` | **Fixture sessions** (`mocks/sample-test.ts`), marked “sample” on every row, plus real sessions from anyone who tries it. Read-only: no new rounds |
+| Real tester rounds of FirstTest itself | not yet (planned 13–14 Dec) |
+| AI “Top 3 fixes” | not yet (rule-based fixes from recorded sessions work now) |
+| Recording a prototype hosted on another site | Built (CORS on the snippet endpoints); not yet tried on a third-party site |
 
 ## Honest limits
 
@@ -37,12 +38,18 @@ A builder adds one script tag (`t.js`) to their prototype and writes one task. T
 
 ```bash
 pnpm install
-pnpm dev      # http://localhost:3000
+cp .env.example .env.local   # NEXT_PUBLIC_USE_MOCK=true runs without a database
+pnpm dev                     # http://localhost:3000 (also bundles public/t.js)
+
+# with a database (DATABASE_URL in .env.local, NEXT_PUBLIC_USE_MOCK=false):
+pnpm db:migrate              # create tables + the sample test
+pnpm db:reset-sample         # put the sample test back to fixture data
+pnpm verify                  # lint + typecheck + unit tests + build
 ```
 
 ## Prior work and credits
 
-Built during the Silicon Valley Buildathon (Nov–Dec 2026). Reused: Next.js (create-next-app), Tailwind CSS, lucide-react, Geist fonts, clsx, tailwind-merge. Built with help from an AI coding assistant (Claude Code).
+Built during the Silicon Valley Buildathon (Nov–Dec 2026). Reused: Next.js (create-next-app), Tailwind CSS, lucide-react, Geist fonts, clsx, tailwind-merge, @neondatabase/serverless, esbuild, Vitest, tsx; Neon Postgres via Vercel Marketplace (free plan). Built with help from an AI coding assistant (Claude Code).
 
 ## Team
 

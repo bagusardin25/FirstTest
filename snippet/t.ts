@@ -1,0 +1,140 @@
+// FirstTest snippet: <script src="https://…/t.js" data-firsttest="<testId>" defer></script>
+// Bundled to public/t.js by `pnpm build:snippet`. Silent for normal visitors: it
+// only wakes up for a tester session (opened from the tester link, ?ft=…).
+// Records clicks, page changes and timing. Never keystrokes or input values.
+import * as rec from "../lib/recorder";
+import type { TestEvent } from "../lib/types";
+
+type Outcome = rec.Finish;
+
+const CSS = `
+:host { all: initial; }
+.wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; padding: 8px; pointer-events: none;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.bar { pointer-events: auto; max-width: 768px; margin: 0 auto; box-sizing: border-box; display: flex; align-items: center; gap: 16px;
+  background: #1a1a17; color: #fff; border-radius: 12px; padding: 12px 12px 12px 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.text { flex: 1; min-width: 0; }
+.label { font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.62); margin: 0; }
+.task { font-size: 15px; line-height: 1.35; margin: 2px 0 0; }
+.ctl { display: flex; align-items: center; gap: 8px; }
+.clock { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; }
+button, .status { font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; height: 36px; padding: 0 12px; border-radius: 8px; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.done { background: #ffe066; color: #1a1a17; }
+.done:hover { background: #ffd633; }
+.quit { background: transparent; color: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); }
+.quit:hover { background: rgba(255,255,255,.1); }
+button:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
+.status { cursor: default; }
+.status.ok { background: #ffe066; color: #1a1a17; }
+.status.no { background: rgba(255,255,255,.1); color: #fff; }
+@media (max-width: 639px) { .bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; } }
+`;
+
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+// only set while this file first runs, so read it now
+const SCRIPT = document.currentScript as HTMLScriptElement | null;
+
+function boot() {
+  const script = SCRIPT ?? document.querySelector<HTMLScriptElement>("script[data-firsttest]");
+  const testId = script?.dataset.firsttest;
+  if (!script || !testId) return;
+  if (!rec.init(testId)) return; // not a tester session: do nothing at all
+
+  const api = new URL(script.src, location.href).origin;
+  const post = (path: string, body: unknown) =>
+    fetch(api + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+    }).then((r) => {
+      if (!r.ok) throw new Error(`FirstTest ${r.status}`);
+    });
+  const send = (sessionId: string, events: TestEvent[]) => post(`/api/sessions/${sessionId}/events`, { events });
+
+  fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((test: { task: string; successUrlContains?: string }) => {
+      const ui = mount(test.task);
+      let ending = false;
+
+      async function end(outcome: Outcome) {
+        if (ending) return;
+        ending = true;
+        ui.ended(outcome);
+        const r = await rec.finish(outcome, send);
+        detach();
+        if (!r) return;
+        await post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
+        setTimeout(
+          // cross-origin: from the builder's site back to FirstTest's feedback page
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          () => location.assign(`${api}/go/${r.testId}/done?session=${r.sessionId}&outcome=${outcome}`),
+          outcome === "success" ? 1100 : 300,
+        );
+      }
+
+      ui.onDone = () => void end("success");
+      ui.onGiveUp = () => void end("gave_up");
+      const detach = rec.attach({ successUrlContains: test.successUrlContains, send, onSuccess: () => void end("success") });
+    })
+    .catch(() => {
+      /* test gone or API down: stay invisible rather than break the prototype */
+    });
+}
+
+function mount(task: string) {
+  const host = document.createElement("div");
+  host.setAttribute(rec.UI_ATTR, "");
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = `<style>${CSS}</style>
+    <div class="wrap"><div class="bar" role="region" aria-label="FirstTest task">
+      <div class="text"><p class="label">Your task · FirstTest</p><p class="task"></p></div>
+      <div class="ctl"><span class="clock" aria-label="Time on task">00:00</span>
+        <button type="button" class="done">I’m done</button>
+        <button type="button" class="quit">Give up</button></div>
+    </div></div>`;
+  root.querySelector(".task")!.textContent = task;
+  document.body.appendChild(host);
+
+  const ui = {
+    onDone: () => {},
+    onGiveUp: () => {},
+    ended(outcome: Outcome) {
+      clearInterval(timer);
+      const ctl = root.querySelector(".ctl")!;
+      ctl.querySelectorAll("button").forEach((b) => b.remove());
+      const s = document.createElement("span");
+      s.setAttribute("role", "status");
+      s.className = `status ${outcome === "success" ? "ok" : "no"}`;
+      s.textContent = outcome === "success" ? "✓ Task complete" : "Ended";
+      ctl.appendChild(s);
+    },
+  };
+  root.querySelector<HTMLButtonElement>(".done")!.onclick = () => ui.onDone();
+  root.querySelector<HTMLButtonElement>(".quit")!.onclick = () => ui.onGiveUp();
+
+  const clockEl = root.querySelector(".clock")!;
+  const tick = () => {
+    const s = rec.getSnapshot();
+    if (s) clockEl.textContent = clock(Date.now() - s.startedAt);
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+
+  // keep the end of the page reachable above the bar
+  const bar = root.querySelector<HTMLElement>(".bar")!;
+  const base = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+  const pad = () => (document.body.style.paddingBottom = `${base + bar.offsetHeight + 16}px`);
+  pad();
+  new ResizeObserver(pad).observe(bar);
+  return ui;
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+else boot();
