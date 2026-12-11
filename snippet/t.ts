@@ -2,6 +2,7 @@
 // Bundled to public/t.js by `pnpm build:snippet`. Silent for normal visitors: it
 // only wakes up for a tester session (opened from the tester link, ?ft=…).
 // Records clicks, page changes and timing. Never keystrokes or input values.
+import { redactUrl } from "../lib/url";
 import * as rec from "../lib/recorder";
 import type { TestEvent } from "../lib/types";
 
@@ -55,7 +56,9 @@ function boot() {
     }).then((r) => {
       if (!r.ok) throw new Error(`FirstTest ${r.status}`);
     });
-  const send = (sessionId: string, events: TestEvent[]) => post(`/api/sessions/${sessionId}/events`, { events });
+  // query values can hold typed text or private keys: only their names leave the browser
+  const send = (sessionId: string, events: TestEvent[]) =>
+    post(`/api/sessions/${sessionId}/events`, { events: events.map((e) => ({ ...e, url: redactUrl(e.url) })) });
 
   fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))

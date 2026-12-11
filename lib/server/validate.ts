@@ -1,5 +1,6 @@
 // Request validation. Rebuilds every object from known fields only, so nothing
 // unexpected (or oversized) reaches the database.
+import { redactUrl, withScheme } from "../url";
 import type { CreateTestInput, Outcome, Session, TestEvent, TestEventType } from "../types";
 
 export class BadRequest extends Error {}
@@ -11,7 +12,7 @@ export function parseCreateTest(body: unknown): CreateTestInput {
   const b = (body ?? {}) as Record<string, unknown>;
   const name = str(b.name, 80);
   const builderName = str(b.builderName, 60) || "A builder";
-  const prototypeUrl = str(b.prototypeUrl, 500);
+  const prototypeUrl = withScheme(str(b.prototypeUrl, 500));
   const task = str(b.task, 200);
   const successUrlContains = str(b.successUrlContains, 200) || undefined;
   if (name.length < 2) throw new BadRequest("Give your prototype a short name.");
@@ -36,7 +37,7 @@ export function parseEvents(body: unknown): TestEvent[] {
     const t = num(e.t);
     const type = e.type as TestEventType;
     if (t === undefined || t < 0 || t > MAX_T || !EVENT_TYPES.includes(type)) throw new BadRequest("Bad event.");
-    const out: TestEvent = { t: Math.round(t), type, url: str(e.url, 500) || "/" };
+    const out: TestEvent = { t: Math.round(t), type, url: redactUrl(str(e.url, 500)) || "/" };
     const x = num(e.x);
     const y = num(e.y);
     if (x !== undefined && y !== undefined) {
