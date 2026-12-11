@@ -6,10 +6,10 @@
 
 ## Verify in 2 minutes
 
-1. Open [firsttest-omega-ten.vercel.app](https://firsttest-omega-ten.vercel.app) → **Be a tester — 60 s** (no signup).
+1. Open [firsttest-omega-ten.vercel.app](https://firsttest-omega-ten.vercel.app) → **Be a tester — 1 min** (no signup).
 2. Book a study room on the sample prototype (StudyNook) → reaching the booking page ends the task automatically → rate it.
-3. Press **See your session on the sample dashboard** → your session is in Round 2, with its step list, stuck points and the Round 1 → Round 2 comparison.
-4. Locally: `pnpm install && pnpm verify` (lint, typecheck, 20 unit tests, production build).
+3. Press **See your session on the sample dashboard** → your session is listed under **Visitors trying the sample** (marked “you”, with its step list). The Round 1 → Round 2 story above it is computed from the labelled fixture sessions only, so it reads the same for every judge.
+4. Locally: `pnpm install && pnpm verify` (lint, typecheck, 33 unit tests, production build).
 
 ## How it works
 
@@ -22,10 +22,12 @@ A builder adds one script tag (`t.js`) to their prototype and writes one task. T
 | Landing, create test, tester pages, dashboard, iteration log UI | Built (P5) |
 | Snippet `/t.js` (8 KB, clicks + pages + timing, no keystrokes) | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes |
 | API (`app/api/**`, contract in `BRIEF.md` §3) + Postgres (Neon) | Built and live. Dashboard links use a private key, stored only as a hash |
-| Sample test `demo` | **Fixture sessions** (`mocks/sample-test.ts`), marked “sample” on every row, plus real sessions from anyone who tries it. Read-only: no new rounds |
-| Real tester rounds of FirstTest itself | not yet (planned 13–14 Dec) |
+| Sample test `demo` | **Fixture sessions** (`mocks/sample-test.ts`), marked “sample” on every row; the story is computed from them only. Real sessions from visitors are listed apart and not counted (others' names and comments hidden). Read-only: no new rounds |
+| Rounds of FirstTest with outside testers | not yet — none planned before the deadline; Experiment 01 used AI QA runs (see below) |
 | AI “Top 3 fixes” | not yet (rule-based fixes from recorded sessions work now) |
-| Recording a prototype hosted on another site | Built (CORS on the snippet endpoints); not yet tried on a third-party site |
+| Recording a prototype hosted on another site | Checked on a different origin: a plain HTML page (`examples/plain-html/`) on `localhost:5173` recorded into production — [evidence](evidence/2026-12-12-cross-origin-check.md). Not yet on someone else's real project |
+| Testing of FirstTest itself | By the builder and an AI QA assistant only — no outside testers yet. What it changed: landing page "What testing changed" + [evidence](evidence/2026-12-12-what-testing-changed.md) |
+| Experiment 01: FirstTest tested with FirstTest | Run 12 Dec: 2 rounds, 1 AI QA session each (phone viewport), recorded by FirstTest's own snippet on its own create page. Round 1 found a privacy bug (private `?key=` saved in a page address), a rage-click false positive and two setup snags; fixed before Round 2 (2 submits → 1, ease 3 → 5). [Write-up](evidence/2026-12-12-experiment-01.md) · [FirstTest's export](evidence/2026-12-12-experiment-01-iteration-log.md) |
 
 ## Honest limits
 
