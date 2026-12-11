@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDetail,
+  detectDeadClicks,
+  detectHesitations,
+  detectRageClicks,
+  median,
+  pagePath,
+  stuckPoints,
+} from "@/lib/metrics";
+import { sessionSteps } from "@/lib/steps";
+import { analyzeSession } from "@/lib/metrics";
+import type { EventTarget, Session, TestEvent } from "@/lib/types";
+import { sampleRounds, sampleSessions } from "@/mocks/sample-test";
+
+const label: EventTarget = { tag: "span", text: "Today", selector: "header > span", interactive: false };
+const btn: EventTarget = { tag: "button", text: "Book", selector: "main > button", interactive: true };
+const click = (t: number, target = label, changed = false, x = 100, y = 100): TestEvent => ({
+  t,
+  type: "click",
+  url: "/a",
+  x,
+  y,
+  target,
+  changed,
+});
+
+describe("rage clicks", () => {
+  it("finds 3 clicks within 1 s and 40 px", () => {
+    const r = detectRageClicks([click(1000), click(1300, label, false, 105, 102), click(1600)]);
+    expect(r).toHaveLength(1);
+    expect(r[0].count).toBe(3);
+  });
+  it("ignores 2 clicks, slow clicks and far-apart clicks", () => {
+    expect(detectRageClicks([click(1000), click(1200)])).toHaveLength(0);
+    expect(detectRageClicks([click(1000), click(2500), click(4000)])).toHaveLength(0);
+    expect(detectRageClicks([click(1000), click(1100, label, false, 300, 300), click(1200, label, false, 600, 600)])).toHaveLength(0);
+  });
+});
+
+describe("dead clicks", () => {
+  it("counts a click on a non-interactive element that changed nothing", () => {
+    expect(detectDeadClicks([click(1000)])).toHaveLength(1);
+  });
+  it("ignores buttons and clicks that changed the page", () => {
+    expect(detectDeadClicks([click(1000, btn), click(3000, label, true)])).toHaveLength(0);
+  });
+  it("counts a burst on the same element once", () => {
+    expect(detectDeadClicks([click(1000), click(1400), click(1800)])).toHaveLength(1);
+  });
+});
+
+describe("hesitations", () => {
+  it("flags a gap of 8 s or more", () => {
+    const h = detectHesitations([{ t: 0, type: "start", url: "/a" }, click(9000, btn)]);
+    expect(h).toHaveLength(1);
+    expect(h[0].end - h[0].start).toBe(9000);
+  });
+  it("ignores the gap right before done", () => {
+    const h = detectHesitations([{ t: 0, type: "start", url: "/a" }, click(2000, btn), { t: 15000, type: "done", url: "/b" }]);
+    expect(h).toHaveLength(0);
+  });
+});
+
+describe("pages", () => {
+  it("drops query strings but keeps hash routes", () => {
+    expect(pagePath("/room/b2?date=today&time=11")).toBe("/room/b2");
+    expect(pagePath("/#/signup?ref=x")).toBe("/#/signup");
+    expect(pagePath("/about#team")).toBe("/about");
+    expect(pagePath("?x=1")).toBe("/");
+  });
+  it("groups the same dead click on one page across different query strings", () => {
+    const mk = (id: string, url: string): Session => ({
+      id,
+      testId: "t",
+      roundNumber: 1,
+      device: "mobile",
+      startedAt: "2026-12-12T00:00:00Z",
+      outcome: "success",
+      events: [{ t: 0, type: "start", url }, { ...click(1000), url }, { t: 3000, type: "done", url }],
+    });
+    const ss = [mk("a", "/room/b2?time=11"), mk("b", "/room/b2?time=15")];
+    const dead = stuckPoints(ss, ss.map(analyzeSession)).filter((p) => p.kind === "dead");
+    expect(dead).toHaveLength(1);
+    expect(dead[0]).toMatchObject({ testers: 2, url: "/room/b2" });
+  });
+});
+
+describe("median", () => {
+  it("handles odd, even and empty lists", () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([1000, 2000, 3000, 4000])).toBe(2500); // whole ms
+    expect(median([])).toBeNull();
+  });
+});
+
+describe("sample fixture (the numbers shown on the landing page)", () => {
+  const { metricsByRound, stuckPoints, fixes } = buildDetail(sampleSessions, sampleRounds);
+  const [r1, r2] = metricsByRound;
+  it("Round 1: 2 of 5 finished; Round 2: 5 of 5", () => {
+    expect([r1.finished, r1.testers, r2.finished, r2.testers]).toEqual([2, 5, 5, 5]);
+  });
+  it("Round 2 is faster and calmer than Round 1", () => {
+    expect(r2.medianTimeMs!).toBeLessThan(r1.medianTimeMs!);
+    expect(r2.deadClicksPerTester).toBeLessThan(r1.deadClicksPerTester);
+    expect(r2.rageClicksPerTester).toBe(0);
+  });
+  it("produces stuck points and at most 3 fixes", () => {
+    expect(stuckPoints.length).toBeGreaterThan(0);
+    expect(fixes.length).toBeGreaterThan(0);
+    expect(fixes.length).toBeLessThanOrEqual(3);
+  });
+  it("ignores sessions still in progress", () => {
+    const live: Session = { ...sampleSessions[5], id: "live", outcome: "in_progress", events: [] };
+    const again = buildDetail([...sampleSessions, live], sampleRounds).metricsByRound[1];
+    expect(again.testers).toBe(5);
+  });
+});
+
+describe("step list", () => {
+  it("folds a rage burst into one step", () => {
+    const s: Session = {
+      id: "x",
+      testId: "t",
+      roundNumber: 1,
+      device: "desktop",
+      startedAt: "2026-12-12T00:00:00Z",
+      outcome: "gave_up",
+      events: [{ t: 0, type: "start", url: "/a" }, click(1000), click(1300), click(1600), { t: 5000, type: "giveup", url: "/a" }],
+    };
+    const steps = sessionSteps(s, analyzeSession(s));
+    expect(steps.filter((x) => x.kind === "rage")).toHaveLength(1);
+    expect(steps.filter((x) => x.kind === "click" || x.kind === "dead")).toHaveLength(0);
+  });
+});
