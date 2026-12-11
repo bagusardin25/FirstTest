@@ -324,6 +324,7 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
                   </ul>
                 </div>
               </Card>
+              {data.visitors && <VisitorSessions visitors={data.visitors} />}
             </div>
             <div className="grid content-start gap-6">
               <Card className="p-5 sm:p-6">
@@ -359,8 +360,48 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
   );
 }
 
-export function Dashboard({ id, ownerKey }: { id: string; ownerKey: string }) {
-  const { state, reload } = useTestDetail(id, ownerKey);
+/** Public sample only: sessions from people trying StudyNook, kept apart from the fixture story. */
+function VisitorSessions({ visitors }: { visitors: NonNullable<TestDetail["visitors"]> }) {
+  const { sessions, analyses, total, you } = visitors;
+  const byId = new Map(analyses.map((a) => [a.sessionId, a]));
+  const scale = Math.max(30000, ...analyses.map((a) => a.durationMs)) * 1.04;
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="text-lg font-semibold">Visitors trying the sample</h2>
+      <p className="text-sm text-muted">
+        Recorded live from people who tried StudyNook. Not counted in the numbers above, so the sample story stays the
+        same for everyone. Names and comments show only on your own session.
+      </p>
+      {sessions.length ? (
+        <div className="mt-4">
+          <TimelineAxis scale={scale} />
+          <ul className="ruled">
+            {sessions.map((s) => {
+              const a = byId.get(s.id);
+              return a ? <SessionRow key={s.id} session={s} analysis={a} scale={scale} you={s.id === you} /> : null;
+            })}
+          </ul>
+          {total - (you ? 1 : 0) > sessions.length - (you ? 1 : 0) && (
+            <p className="mt-3 text-sm text-muted">
+              Showing the latest {sessions.length - (you ? 1 : 0)} of {total - (you ? 1 : 0)} other visitors.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-ink-soft">
+          No visitors yet.{" "}
+          <Link href="/go/demo" className="underline underline-offset-2">
+            Try it as a tester
+          </Link>{" "}
+          — your session shows up here.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+export function Dashboard({ id, ownerKey, you }: { id: string; ownerKey: string; you?: string }) {
+  const { state, reload } = useTestDetail(id, ownerKey, you);
 
   if (state.status === "loading")
     return (

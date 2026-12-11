@@ -9,14 +9,14 @@ export type LoadState =
   | { status: "error"; code: number; message: string }
   | { status: "ready"; data: TestDetail };
 
-export function useTestDetail(id: string, key: string) {
+export function useTestDetail(id: string, key: string, you?: string) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     let alive = true;
     // Keep showing current data while reloading; the initial state already is "loading".
-    getTest(id, key)
+    getTest(id, key, you)
       .then((data) => alive && setState({ status: "ready", data }))
       .catch(
         (e) =>
@@ -30,7 +30,7 @@ export function useTestDetail(id: string, key: string) {
     return () => {
       alive = false;
     };
-  }, [id, key, nonce]);
+  }, [id, key, you, nonce]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   return { state, reload };

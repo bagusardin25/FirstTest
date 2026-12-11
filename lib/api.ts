@@ -2,6 +2,7 @@
 // flips NEXT_PUBLIC_USE_MOCK to "false". In mock mode, tests you create live in
 // localStorage so the create → dashboard flow works without a backend.
 
+import { sampleDetail } from "./sample-view";
 import { buildDetail } from "./metrics";
 import { iterationMarkdown } from "./report";
 import type {
@@ -152,12 +153,14 @@ export async function createTest(input: CreateTestInput): Promise<CreateTestResu
 }
 
 /** GET /api/tests/:id?key= */
-export async function getTest(id: string, key: string): Promise<TestDetail> {
-  if (!USE_MOCK) return http(`/api/tests/${id}?key=${encodeURIComponent(key)}`);
+export async function getTest(id: string, key: string, you?: string): Promise<TestDetail> {
+  if (!USE_MOCK)
+    return http(`/api/tests/${id}?key=${encodeURIComponent(key)}${you ? `&you=${encodeURIComponent(you)}` : ""}`);
   await wait(500);
   const s = getStored(id);
   if (!s) throw new ApiError("Test not found", 404);
   if (s.ownerKey !== key) throw new ApiError("This dashboard link is missing its private key.", 403);
+  if (id === SAMPLE_TEST_ID) return sampleDetail(s.test, s.rounds, s.sessions, you);
   return toDetail(s);
 }
 

@@ -1,6 +1,7 @@
 // Data access for the API routes. Plain SQL over Neon's HTTP driver.
 import { createHash, randomBytes } from "node:crypto";
 import { buildDetail } from "../metrics";
+import { sampleDetail } from "../sample-view";
 import type { CreateTestInput, Outcome, PublicTest, Round, Session, Test, TestDetail, TestEvent } from "../types";
 import { SAMPLE_OWNER_KEY, SAMPLE_TEST_ID, sampleRounds, sampleSessions, sampleTest } from "@/mocks/sample-test";
 import { sql } from "./db";
@@ -119,7 +120,7 @@ async function loadOwned(id: string, key: string) {
   return row;
 }
 
-export async function getDetail(id: string, key: string): Promise<TestDetail> {
+export async function getDetail(id: string, key: string, you?: string): Promise<TestDetail> {
   const row = await loadOwned(id, key);
   const db = sql();
   const [rounds, sessions] = await Promise.all([
@@ -128,6 +129,7 @@ export async function getDetail(id: string, key: string): Promise<TestDetail> {
   ]);
   const rs = rounds.map(toRound);
   const ss = sessions.map(toSession);
+  if (row.is_sample) return sampleDetail(toTest(row), rs, ss, you);
   return { test: toTest(row), rounds: rs, sessions: ss, ...buildDetail(ss, rs) };
 }
 
@@ -163,8 +165,13 @@ export async function getPublic(id: string): Promise<PublicTest> {
 export async function startSession(testId: string, testerName: string | undefined, device: Session["device"]) {
   const t = toTest(await loadTest(testId));
   const sessionId = randomId(12);
-  await sql()`insert into sessions (id, test_id, round_number, tester_name, device)
-              values (${sessionId}, ${testId}, ${t.currentRound}, ${testerName ?? null}, ${device})`;
+  const db = sql();
+  await db`insert into sessions (id, test_id, round_number, tester_name, device)
+           values (${sessionId}, ${testId}, ${t.currentRound}, ${testerName ?? null}, ${device})`;
+  // the public sample keeps only the latest visitor sessions
+  if (t.isSample)
+    await db`delete from sessions where test_id = ${testId} and not is_sample and id not in (
+               select id from sessions where test_id = ${testId} and not is_sample order by started_at desc limit 200)`;
   const u = t.prototypeUrl;
   const hashAt = u.indexOf("#");
   const base = hashAt >= 0 ? u.slice(0, hashAt) : u;
