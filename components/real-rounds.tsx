@@ -4,7 +4,7 @@ import type { Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 
 // Results from real people (the builder's friends) testing FirstTest with FirstTest,
-// Rounds 3–5 of the dogfood test. Numbers and wording must match
+// Rounds 3–7 of the dogfood test (Round 6 had no testers). Numbers and wording must match
 // evidence/2026-12-12-real-rounds-3-5.md and README "Results from real testers".
 // Update both when a round closes. Never add a round that has not happened.
 
@@ -16,7 +16,7 @@ type Round = { round: string; who: string; stats: string; changed: string };
 
 const en = {
   tape: "Real testers",
-  title: "Friends tested FirstTest: 14 sessions in three rounds, and a change after each.",
+  title: "Friends tested FirstTest: 17 sessions in four rounds, and a change after each.",
   intro:
     "We test FirstTest with FirstTest: the task is to create a test and open its dashboard, and FirstTest’s own script records the session. Rounds 1–2 were AI QA smoke tests. From Round 3 on, the testers are the builder’s friends (students), on their own devices.",
   changedNext: "What we changed next",
@@ -42,6 +42,13 @@ const en = {
       changed:
         "One gave up: they didn’t know their campus site’s address. Link errors now sit on the link field, https:// is added where you can see it, and the phone task bar is smaller and can be hidden.",
     },
+    {
+      round: "Round 7",
+      who: "3 testers · all on phones",
+      stats: "2 of 3 finished · 1 thought done · ease 4.0",
+      changed:
+        "One saw “Test created”, pressed “I’m done” and never opened the dashboard; “Thought done” caught it. That button sat under the task bar, so “Open dashboard” now comes first. On phones “Hide” shrinks the bar to a small pill, and each tester starts with the task in view.",
+    },
   ] as Round[],
   mistakesTitle: "Testing also caught FirstTest’s own mistakes",
   mistakes: [
@@ -51,7 +58,7 @@ const en = {
     "Typing in a form looks like a pause, because we never record keystrokes. Round 5’s top suggested fix was wrong for that reason; we list it as a known limit.",
   ],
   caveat:
-    "A hallway test, not a study: the testers are the builder’s friends, the rounds are small, two Round 4 friends took the test twice, and times come from FirstTest’s own clock. Times are for testers who finished; ease averages every rating given (Round 4 leaves out the false success).",
+    "A hallway test, not a study: the testers are the builder’s friends, the rounds are small, two Round 4 friends took the test twice, one Round 7 tester may have tried it before, and times come from FirstTest’s own clock. Times are for testers who finished; ease averages every rating given (Round 4 leaves out the false success).",
   linkRounds: "Every session (paraphrased)",
   linkExport: "FirstTest’s own export",
 };
@@ -60,7 +67,7 @@ const COPY: Record<Lang, typeof en> = {
   en,
   id: {
     tape: "Penguji sungguhan",
-    title: "Teman-teman menguji FirstTest: 14 sesi dalam tiga ronde, dan perubahan setelah tiap ronde.",
+    title: "Teman-teman menguji FirstTest: 17 sesi dalam empat ronde, dan perubahan setelah tiap ronde.",
     intro:
       "FirstTest kami uji pakai FirstTest: tugasnya membuat tes lalu membuka dashboard-nya, dan script FirstTest sendiri merekam sesinya. Ronde 1–2 adalah uji cepat oleh AI QA. Mulai Ronde 3, pengujinya teman-teman pembuat (mahasiswa) di perangkat mereka sendiri.",
     changedNext: "Yang kami ubah berikutnya",
@@ -86,6 +93,13 @@ const COPY: Record<Lang, typeof en> = {
         changed:
           "Satu menyerah: tidak hafal alamat web kampusnya. Pesan error link kini muncul di kolom link, https:// ditambahkan dengan terlihat, dan bar tugas di HP lebih kecil serta bisa disembunyikan.",
       },
+      {
+        round: "Ronde 7",
+        who: "3 penguji · semua lewat HP",
+        stats: "2 dari 3 selesai · 1 mengira selesai · kemudahan 4,0",
+        changed:
+          "Satu melihat “Tes dibuat”, menekan “Selesai”, dan tidak pernah membuka dashboard; “Mengira selesai” menangkapnya. Tombolnya tertutup bar tugas, jadi “Buka dashboard” sekarang tombol pertama. Di HP “Sembunyikan” mengecilkan bar jadi pil kecil, dan tiap penguji mulai dengan tugas terlihat.",
+      },
     ],
     mistakesTitle: "Pengujian juga menemukan kesalahan FirstTest sendiri",
     mistakes: [
@@ -95,7 +109,7 @@ const COPY: Record<Lang, typeof en> = {
       "Mengetik di form terlihat seperti jeda, karena kami tidak pernah merekam ketikan. Itu sebabnya saran perbaikan teratas di Ronde 5 keliru; kami mencatatnya sebagai batasan.",
     ],
     caveat:
-      "Ini tes cepat ke teman, bukan studi: pengujinya teman pembuat, rondenya kecil, dua teman di Ronde 4 mencoba dua kali, dan waktunya dari jam FirstTest sendiri. Waktu dihitung dari penguji yang selesai; kemudahan adalah rata-rata semua nilai yang diberikan (Ronde 4 tanpa sukses palsu).",
+      "Ini tes cepat ke teman, bukan studi: pengujinya teman pembuat, rondenya kecil, dua teman di Ronde 4 mencoba dua kali, satu penguji Ronde 7 mungkin pernah mencoba sebelumnya, dan waktunya dari jam FirstTest sendiri. Waktu dihitung dari penguji yang selesai; kemudahan adalah rata-rata semua nilai yang diberikan (Ronde 4 tanpa sukses palsu).",
     linkRounds: "Semua sesi (diparafrasekan)",
     linkExport: "Ekspor dari FirstTest sendiri",
   },
@@ -113,7 +127,7 @@ export async function RealRounds() {
           </h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{t.intro}</p>
         </div>
-        <ol className="mt-8 grid gap-4 lg:grid-cols-3">
+        <ol className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {t.rounds.map((r) => (
             <li key={r.round} className="reveal flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5">
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
