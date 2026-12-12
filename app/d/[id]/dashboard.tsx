@@ -6,7 +6,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { StuckPointList, FixList } from "@/components/findings";
 import { Tape } from "@/components/ui/tape";
 import { SessionRow, TimelineAxis, TimelineLegend } from "@/components/session-timeline";
-import { Button, ButtonLink, Card, CopyButton, CopyField, Field, SampleBadge, Skeleton, Textarea } from "@/components/ui/primitives";
+import { Button, ButtonLink, Card, CopyButton, CopyField, Field, Input, SampleBadge, Skeleton, Textarea } from "@/components/ui/primitives";
 import { useLang } from "@/components/lang";
 import { useTestDetail } from "@/components/use-test-detail";
 import { links, startRound, USE_MOCK } from "@/lib/api";
@@ -31,6 +31,13 @@ const en = {
   changeLabel: (n: number) => `What did you change before Round ${n}?`,
   changeHint: "Testers in the new round use the same link. Results are kept per round.",
   changePlaceholder: "Made the date chips clickable and moved “Book” above the fold on phones.",
+  taskLabel: "Task for testers",
+  taskHint:
+    "Keep it the same so rounds compare fairly. Reword it only if testers misread it — for example, write it in your testers’ language.",
+  taskBad: "Keep the task to one sentence, 8–160 characters.",
+  successLabel: "Success page (optional)",
+  successHint:
+    "The task counts as finished when the tester’s URL contains this. Leave it empty if testers press “I’m done” themselves.",
   startRound: (n: number) => `Start Round ${n}`,
   cancel: "Cancel",
   task: "Task:",
@@ -39,6 +46,8 @@ const en = {
   rounds: "Rounds",
   round: (n: number) => `Round ${n}`,
   noTestersYet: (n: number) => `Round ${n} · no testers yet`,
+  created: "✓ Test created",
+  scriptFirst: "First, check the script tag is on your prototype — without it, nothing is recorded.",
   sendLink: "Send your tester link to five people",
   appearSoon: "Sessions appear here a few seconds after each tester finishes.",
   measures: "This round measures your change: ",
@@ -92,6 +101,13 @@ const COPY: Record<Lang, typeof en> = {
     changeLabel: (n) => `Apa yang kamu ubah sebelum Ronde ${n}?`,
     changeHint: "Penguji di ronde baru memakai link yang sama. Hasil disimpan per ronde.",
     changePlaceholder: "Chip tanggal sekarang bisa diklik, dan “Book” dipindah ke bagian atas layar di ponsel.",
+    taskLabel: "Tugas untuk penguji",
+    taskHint:
+      "Biarkan sama supaya ronde bisa dibandingkan dengan adil. Ubah kalimatnya hanya kalau penguji salah paham — misalnya tulis dalam bahasa pengujimu.",
+    taskBad: "Tulis tugas dalam satu kalimat, 8–160 karakter.",
+    successLabel: "Halaman sukses (opsional)",
+    successHint:
+      "Tugas dianggap selesai saat URL penguji memuat teks ini. Kosongkan kalau penguji menekan “Selesai” sendiri.",
     startRound: (n) => `Mulai Ronde ${n}`,
     cancel: "Batal",
     task: "Tugas:",
@@ -100,6 +116,8 @@ const COPY: Record<Lang, typeof en> = {
     rounds: "Ronde",
     round: (n) => `Ronde ${n}`,
     noTestersYet: (n) => `Ronde ${n} · belum ada penguji`,
+    created: "✓ Tes sudah dibuat",
+    scriptFirst: "Pastikan dulu script tag sudah terpasang di prototipemu — tanpa itu, tidak ada yang terekam.",
     sendLink: "Kirim link penguji ke lima orang",
     appearSoon: "Sesi muncul di sini beberapa detik setelah tiap penguji selesai.",
     measures: "Ronde ini mengukur perubahanmu: ",
@@ -224,26 +242,39 @@ function NewRoundPanel({
   onDone,
   testId,
   ownerKey,
+  task: currentTask,
+  success: currentSuccess = "",
 }: {
   next: number;
   onCancel: () => void;
   onDone: (n: number) => void;
   testId: string;
   ownerKey: string;
+  task: string;
+  success?: string;
 }) {
   const t = COPY[useLang()];
   const [note, setNote] = useState("");
+  const [task, setTask] = useState(currentTask);
+  const [success, setSuccess] = useState(currentSuccess);
   const [err, setErr] = useState<string | null>(null);
+  const [taskErr, setTaskErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (note.trim().length < 10) {
-      setErr(t.needNote);
-      return;
-    }
+    const nextTask = task.trim();
+    const noteOk = note.trim().length >= 10;
+    const taskOk = nextTask.length >= 8 && nextTask.length <= 160;
+    setErr(noteOk ? null : t.needNote);
+    setTaskErr(taskOk ? null : t.taskBad);
+    if (!noteOk || !taskOk) return;
     setBusy(true);
     try {
-      const r = await startRound(testId, ownerKey, note.trim());
+      const nextSuccess = success.trim();
+      const r = await startRound(testId, ownerKey, note.trim(), {
+        ...(nextTask !== currentTask ? { task: nextTask } : {}),
+        ...(nextSuccess !== currentSuccess ? { successUrlContains: nextSuccess } : {}),
+      });
       onDone(r.number);
     } catch (x) {
       setErr(x instanceof Error ? x.message : t.startFailed);
@@ -268,6 +299,18 @@ function NewRoundPanel({
             invalid={!!err}
           />
         </Field>
+        <Field label={t.taskLabel} htmlFor="round-task" error={taskErr ?? undefined} hint={t.taskHint}>
+          <Textarea
+            id="round-task"
+            rows={2}
+            value={task}
+            onChange={(e) => setTask(e.target.value)}
+            invalid={!!taskErr}
+          />
+        </Field>
+        <Field label={t.successLabel} htmlFor="round-success" hint={t.successHint}>
+          <Input id="round-success" value={success} onChange={(e) => setSuccess(e.target.value)} placeholder="/done" />
+        </Field>
         <div className="flex gap-2">
           <Button type="submit" loading={busy}>
             {t.startRound(next)}
@@ -281,7 +324,17 @@ function NewRoundPanel({
   );
 }
 
-function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: string; reload: () => void }) {
+function Results({
+  data,
+  ownerKey,
+  reload,
+  created,
+}: {
+  data: TestDetail;
+  ownerKey: string;
+  reload: () => void;
+  created?: boolean;
+}) {
   const lang = useLang();
   const t = COPY[lang];
   const { test, rounds, sessions, analyses, metricsByRound, stuckPoints } = data;
@@ -337,6 +390,8 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
           next={test.currentRound + 1}
           testId={test.id}
           ownerKey={ownerKey}
+          task={test.task}
+          success={test.successUrlContains}
           onCancel={() => setPanel(false)}
           onDone={(n) => {
             setPanel(false);
@@ -372,8 +427,9 @@ function Results({ data, ownerKey, reload }: { data: TestDetail; ownerKey: strin
       {m.testers === 0 ? (
         <Card className="grid gap-5 p-6 sm:p-8">
           <div>
-            <Tape as="p">{t.noTestersYet(selected)}</Tape>
+            <Tape as="p">{created && selected === 1 ? t.created : t.noTestersYet(selected)}</Tape>
             <h2 className="mt-3 text-xl font-semibold">{t.sendLink}</h2>
+            {selected === 1 && <p className="mt-1 max-w-xl text-ink-soft">{t.scriptFirst}</p>}
             <p className="mt-1 max-w-xl text-ink-soft">
               {t.appearSoon}{" "}
               {round?.changeNote && (
@@ -532,7 +588,17 @@ function VisitorSessions({ visitors }: { visitors: NonNullable<TestDetail["visit
   );
 }
 
-export function Dashboard({ id, ownerKey, you }: { id: string; ownerKey: string; you?: string }) {
+export function Dashboard({
+  id,
+  ownerKey,
+  you,
+  created,
+}: {
+  id: string;
+  ownerKey: string;
+  you?: string;
+  created?: boolean;
+}) {
   const t = COPY[useLang()];
   const { state, reload } = useTestDetail(id, ownerKey, you);
 
@@ -576,5 +642,5 @@ export function Dashboard({ id, ownerKey, you }: { id: string; ownerKey: string;
       </Card>
     );
 
-  return <Results data={state.data} ownerKey={ownerKey} reload={reload} />;
+  return <Results data={state.data} ownerKey={ownerKey} reload={reload} created={created} />;
 }

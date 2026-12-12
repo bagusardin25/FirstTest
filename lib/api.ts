@@ -5,6 +5,7 @@
 import { sampleDetail } from "./sample-view";
 import { buildDetail } from "./metrics";
 import { iterationMarkdown } from "./report";
+import { parseNewRound } from "./server/validate";
 import type {
   CreateTestInput,
   CreateTestResult,
@@ -164,26 +165,37 @@ export async function getTest(id: string, key: string, you?: string): Promise<Te
   return toDetail(s);
 }
 
-/** POST /api/tests/:id/rounds?key= */
-export async function startRound(id: string, key: string, changeNote: string): Promise<Round> {
+/** POST /api/tests/:id/rounds?key= — `changes` holds only the test fields the builder edited */
+export async function startRound(
+  id: string,
+  key: string,
+  changeNote: string,
+  changes: { task?: string; successUrlContains?: string } = {},
+): Promise<Round> {
   if (!USE_MOCK)
     return http(`/api/tests/${id}/rounds?key=${encodeURIComponent(key)}`, {
       method: "POST",
-      body: JSON.stringify({ changeNote }),
+      body: JSON.stringify({ changeNote, ...changes }),
     });
   await wait(350);
   const s = getStored(id);
   if (!s) throw new ApiError("Test not found", 404);
   if (s.ownerKey !== key) throw new ApiError("Missing private key", 403);
+  const edit = parseNewRound({ changeNote, ...changes }, s.test);
   const round: Round = {
     number: s.test.currentRound + 1,
-    changeNote,
+    changeNote: edit.changeNote,
     startedAt: new Date().toISOString(),
   };
   const store = readStore();
   store[id] = {
     ...s,
-    test: { ...s.test, currentRound: round.number },
+    test: {
+      ...s.test,
+      currentRound: round.number,
+      ...(edit.task ? { task: edit.task } : {}),
+      ...(edit.successUrlContains !== undefined ? { successUrlContains: edit.successUrlContains ?? undefined } : {}),
+    },
     rounds: [...s.rounds, round],
     // the sample's fixture sessions stay in code; only keep what this browser added
     sessions: storedOwnSessions(id),

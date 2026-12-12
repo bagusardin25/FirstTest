@@ -82,7 +82,7 @@ Enter your prototype link, one plain-language task, and an optional success URL 
 
 ### 2 · Testers try your real prototype
 
-Testers open the link on any phone or laptop with nothing to install. They land on your real prototype with a compact bottom task bar. FirstTest records clicks, page changes, and timing — **never keystrokes or input values**. Reaching the success page ends the task automatically and collects an ease rating.
+Testers open the link on any phone or laptop with nothing to install. They land on your real prototype with a compact bottom task bar. FirstTest records clicks, page changes, and timing — **never keystrokes or input values**. Reaching the success page stops the clock automatically; the tester can look around, then taps **Give feedback** to rate how easy it was.
 
 <img src="docs/readme/tester-flow.png" width="100%" alt="Four phone screens: the tester intro, the StudyNook prototype with the task bar, the You're booked success page, and the ease rating">
 

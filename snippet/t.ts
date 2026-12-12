@@ -3,11 +3,18 @@
 // only wakes up for a tester session (opened from the tester link, ?ft=…).
 // Records clicks, page changes and timing. Never keystrokes or input values.
 // Speaks the tester's language, passed in the tester link (?ftl=en|id).
+// When the success page is reached the clock stops, but the tester stays on that
+// page (they usually want to see what they made) until they choose to give feedback.
 import { redactUrl } from "../lib/url";
 import * as rec from "../lib/recorder";
 import type { TestEvent } from "../lib/types";
 
 type Outcome = rec.Finish;
+
+/** a finished task whose feedback step is still open, so a page reload keeps the button */
+const FEEDBACK_KEY = "firsttest.feedback.v1";
+const FEEDBACK_TTL_MS = 30 * 60 * 1000;
+type Pending = { testId: string; href: string; task: string; ms: number; at: number; lang: "en" | "id" };
 
 const COPY = {
   en: {
@@ -18,6 +25,8 @@ const COPY = {
     quit: "Give up",
     ok: "✓ Task complete",
     no: "Ended",
+    reached: "✓ You reached the goal. Look around, then tell us how it went.",
+    feedback: "Give feedback →",
   },
   id: {
     label: "Tugasmu · FirstTest",
@@ -27,6 +36,8 @@ const COPY = {
     quit: "Menyerah",
     ok: "✓ Tugas selesai",
     no: "Berakhir",
+    reached: "✓ Kamu sudah sampai di tujuan. Lihat-lihat dulu, lalu beri penilaian.",
+    feedback: "Beri penilaian →",
   },
 };
 type Copy = (typeof COPY)["en"];
@@ -43,16 +54,19 @@ const CSS = `
 .task { font-size: 15px; line-height: 1.35; margin: 2px 0 0; }
 .ctl { display: flex; align-items: center; gap: 8px; }
 .clock { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; }
-button, .status { font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; height: 36px; padding: 0 12px; border-radius: 8px; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+button, .status, .go { font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; height: 36px; padding: 0 12px; border-radius: 8px; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .done { background: #ffe066; color: #1a1a17; }
 .done:hover { background: #ffd633; }
 .quit { background: transparent; color: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); }
 .quit:hover { background: rgba(255,255,255,.1); }
 button:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
 .status { cursor: default; }
+.go { background: #ffe066; color: #1a1a17; text-decoration: none; white-space: nowrap; justify-content: center; }
+.go:hover { background: #ffd633; }
+.go:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
 .status.ok { background: #ffe066; color: #1a1a17; }
 .status.no { background: rgba(255,255,255,.1); color: #fff; }
-@media (max-width: 639px) { .bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; } }
+@media (max-width: 639px) { .bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; } .go { flex: 1; } }
 `;
 
 const clock = (ms: number) => {
@@ -67,7 +81,15 @@ function boot() {
   const script = SCRIPT ?? document.querySelector<HTMLScriptElement>("script[data-firsttest]");
   const testId = script?.dataset.firsttest;
   if (!script || !testId) return;
-  if (!rec.init(testId)) return; // not a tester session: do nothing at all
+  if (!rec.init(testId)) {
+    // the task is over but feedback is still open (e.g. the tester reloaded the success page)
+    const p = pendingFeedback(testId);
+    if (p) {
+      const lang = p.lang === "id" ? "id" : "en"; // the session (and its language) is gone by now
+      mount(p.task, COPY[lang], lang).finished(p.href, p.ms);
+    }
+    return; // not a tester session: do nothing at all
+  }
 
   const api = new URL(script.src, location.href).origin;
   const post = (path: string, body: unknown) =>
@@ -90,29 +112,55 @@ function boot() {
       const ui = mount(test.task, COPY[lang], lang);
       let ending = false;
 
-      async function end(outcome: Outcome) {
+      /** reachedGoal: the success page opened by itself, so let the tester look at it first */
+      async function end(outcome: Outcome, reachedGoal = false) {
         if (ending) return;
         ending = true;
         ui.ended(outcome);
         const r = await rec.finish(outcome, send);
         detach();
         if (!r) return;
-        await post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
-        setTimeout(
-          // cross-origin: from the builder's site back to FirstTest's feedback page
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          () => location.assign(`${api}/go/${r.testId}/done?session=${r.sessionId}&outcome=${outcome}`),
-          outcome === "success" ? 1100 : 300,
-        );
+        // cross-origin: from the builder's site back to FirstTest's feedback page
+        const href = `${api}/go/${r.testId}/done?session=${r.sessionId}&outcome=${outcome}`;
+        const ended = post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
+        if (reachedGoal) {
+          savePending({ testId: r.testId, href, task: test.task, ms: r.durationMs, at: Date.now(), lang });
+          ui.finished(href, r.durationMs);
+          return;
+        }
+        await ended;
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        setTimeout(() => location.assign(href), outcome === "success" ? 1100 : 300);
       }
 
       ui.onDone = () => void end("success");
       ui.onGiveUp = () => void end("gave_up");
-      const detach = rec.attach({ successUrlContains: test.successUrlContains, send, onSuccess: () => void end("success") });
+      const detach = rec.attach({
+        successUrlContains: test.successUrlContains,
+        send,
+        onSuccess: () => void end("success", true),
+      });
     })
     .catch(() => {
       /* test gone or API down: stay invisible rather than break the prototype */
     });
+}
+
+function pendingFeedback(testId: string): Pending | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(FEEDBACK_KEY) ?? "null") as Pending | null;
+    if (p && p.testId === testId && Date.now() - p.at < FEEDBACK_TTL_MS) return p;
+  } catch {
+    /* storage blocked or bad JSON: no button */
+  }
+  return null;
+}
+function savePending(p: Pending) {
+  try {
+    sessionStorage.setItem(FEEDBACK_KEY, JSON.stringify(p));
+  } catch {
+    /* storage blocked: the button still shows on this page */
+  }
 }
 
 function mount(task: string, t: Copy, lang: string) {
@@ -129,10 +177,13 @@ function mount(task: string, t: Copy, lang: string) {
   root.querySelector(".task")!.textContent = task;
   document.body.appendChild(host);
 
+  let over = false;
   const ui = {
     onDone: () => {},
     onGiveUp: () => {},
     ended(outcome: Outcome) {
+      if (over) return;
+      over = true;
       clearInterval(timer);
       const ctl = root.querySelector(".ctl")!;
       ctl.querySelectorAll("button").forEach((b) => b.remove());
@@ -141,6 +192,28 @@ function mount(task: string, t: Copy, lang: string) {
       s.className = `status ${outcome === "success" ? "ok" : "no"}`;
       s.textContent = outcome === "success" ? t.ok : t.no;
       ctl.appendChild(s);
+    },
+    /** success page reached: stop here, show the final time and a way to the feedback step */
+    finished(href: string, ms: number) {
+      ui.ended("success");
+      clockEl.textContent = clock(ms);
+      // the sentence says it all: drop the badge, announce the sentence instead
+      root.querySelector(".ctl .status")?.remove();
+      const msg = root.querySelector(".task")!;
+      msg.setAttribute("role", "status");
+      msg.textContent = t.reached;
+      const a = document.createElement("a");
+      a.className = "go";
+      a.href = href;
+      a.textContent = t.feedback;
+      a.onclick = () => {
+        try {
+          sessionStorage.removeItem(FEEDBACK_KEY);
+        } catch {
+          /* ignore */
+        }
+      };
+      root.querySelector(".ctl")!.appendChild(a);
     },
   };
   root.querySelector<HTMLButtonElement>(".done")!.onclick = () => ui.onDone();
@@ -157,7 +230,11 @@ function mount(task: string, t: Copy, lang: string) {
   // keep the end of the page reachable above the bar
   const bar = root.querySelector<HTMLElement>(".bar")!;
   const base = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
-  const pad = () => (document.body.style.paddingBottom = `${base + bar.offsetHeight + 16}px`);
+  const pad = () => {
+    document.body.style.paddingBottom = `${base + bar.offsetHeight + 16}px`;
+    // a field focused near the bottom (Tab, tap) scrolls clear of the bar instead of under it
+    document.documentElement.style.scrollPaddingBottom = `${bar.offsetHeight + 16}px`;
+  };
   pad();
   new ResizeObserver(pad).observe(bar);
   return ui;
