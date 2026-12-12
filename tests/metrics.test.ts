@@ -225,3 +225,25 @@ describe("clicks inside a rich-text editor", () => {
     expect(detectDeadClicks(burst)).toHaveLength(0);
   });
 });
+
+describe("a missed_goal session saved before the fix (ended with a giveup event)", () => {
+  const legacy: Session = {
+    id: "old",
+    testId: "t",
+    roundNumber: 7,
+    device: "mobile",
+    startedAt: "2026-12-12T19:07:55Z",
+    outcome: "missed_goal",
+    events: [
+      { t: 0, type: "start", url: "/new" },
+      { ...click(260100, btn, true), url: "/new" },
+      { t: 318600, type: "giveup", url: "/new" },
+    ],
+  };
+  it("reads its last step as “I’m done”, not as giving up", () => {
+    const a = analyzeSession(legacy);
+    expect(sessionSteps(legacy, a).at(-1)).toMatchObject({ kind: "done", text: "Pressed “I’m done” before the success page" });
+    // the wait on the finish line before pressing "I'm done" is not a hesitation
+    expect(a.hesitations.map((h) => h.nextLabel)).not.toContain("gave up");
+  });
+});

@@ -113,14 +113,24 @@ export function sessionDuration(s: Session): number {
   return lastT;
 }
 
+/**
+ * A session's events as the detectors should read them. Sessions recorded as missed_goal
+ * before 13 Dec 2026 ended with a "giveup" event although the tester pressed "I'm done".
+ */
+export function sessionEvents(s: Session): TestEvent[] {
+  if (s.outcome !== "missed_goal") return s.events;
+  return s.events.map((e) => (e.type === "giveup" ? { ...e, type: "done" } : e));
+}
+
 export function analyzeSession(s: Session): SessionAnalysis {
+  const events = sessionEvents(s);
   return {
     sessionId: s.id,
     durationMs: sessionDuration(s),
-    clicks: s.events.filter((e) => e.type === "click").length,
-    rageClicks: detectRageClicks(s.events),
-    deadClicks: detectDeadClicks(s.events),
-    hesitations: detectHesitations(s.events),
+    clicks: events.filter((e) => e.type === "click").length,
+    rageClicks: detectRageClicks(events),
+    deadClicks: detectDeadClicks(events),
+    hesitations: detectHesitations(events),
   };
 }
 

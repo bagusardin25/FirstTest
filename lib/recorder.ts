@@ -345,7 +345,8 @@ export async function finish(outcome: Finish, send: Send) {
       ? { ...e, changed: lastMutationAt >= s.startedAt + e.t || e.url !== url }
       : e,
   );
-  events.push({ t, type: outcome === "success" ? "done" : "giveup", url });
+  // "I'm done" pressed, whether or not it reached the goal (missed_goal), is a "done" event
+  events.push({ t, type: outcome === "gave_up" ? "giveup" : "done", url });
   window.sessionStorage.setItem(ENDED_KEY, JSON.stringify([...endedIds(), s.sessionId].slice(-20)));
   set(null);
   await send(s.sessionId, events.slice(s.sent)).catch(() => {});

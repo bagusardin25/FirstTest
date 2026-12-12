@@ -92,3 +92,14 @@ describe("a script tag from another test (stale snippet)", () => {
     expect(rec.init("t")).toBe(false);
   });
 });
+
+describe("ending a session", () => {
+  it("records “I’m done” before the success page as a done event", async () => {
+    fakeWindow("https://firsttest.test/new?ft=s9&ftt=t");
+    const rec = await recorder();
+    rec.init("t");
+    const sent: { type: string }[][] = [];
+    await rec.finish("missed_goal", async (_id, events) => void sent.push(events));
+    expect(sent.flat().at(-1)?.type).toBe("done");
+  });
+});
