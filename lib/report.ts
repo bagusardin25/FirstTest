@@ -103,7 +103,9 @@ const mdEn = {
           ? `rage-clicked “${p.label}”`
           : p.kind === "hesitation"
             ? `paused ${fmtDuration(p.medianPauseMs ?? null)} before “${p.label}”`
-            : `gave up`;
+            : p.kind === "missed_goal"
+              ? `pressed “I’m done” before reaching the success page`
+              : `gave up`;
     return `- ${p.testers} of ${of} testers ${what} (${p.url})`;
   },
   changed: (note: string) => `**What we changed:** ${note}`,
@@ -132,7 +134,9 @@ const MD: Record<Lang, typeof mdEn> = {
             ? `mengklik “${p.label}” berulang kali karena frustrasi`
             : p.kind === "hesitation"
               ? `berhenti ${fmtDuration(p.medianPauseMs ?? null)} sebelum “${p.label}”`
-              : `menyerah`;
+              : p.kind === "missed_goal"
+                ? `menekan “Selesai” sebelum sampai ke halaman sukses`
+                : `menyerah`;
       return `- ${p.testers} dari ${of} penguji ${what} (${p.url})`;
     },
     changed: (note) => `**Yang kami ubah:** ${note}`,

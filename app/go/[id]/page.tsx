@@ -2,7 +2,7 @@
 
 import { ArrowRight, CircleAlert, ShieldCheck } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LangSwitch, useLang } from "@/components/lang";
 import { Logo } from "@/components/site";
 import { Button, ButtonLink, Card, Field, Input, SampleBadge, Skeleton } from "@/components/ui/primitives";
@@ -67,6 +67,16 @@ const COPY: Record<Lang, typeof en> = {
   },
 };
 
+/** a prototype served by FirstTest itself (StudyNook), which the preview build can run */
+function onThisSite(url: string) {
+  if (url.startsWith("/")) return true;
+  try {
+    return typeof window !== "undefined" && new URL(url).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 export default function TesterIntroPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -80,28 +90,30 @@ export default function TesterIntroPage() {
 
   useEffect(() => {
     let alive = true;
-    getPublicTest(id)
+    getPublicTest(id, lang)
       .then((t) => alive && setTest(t))
       .catch((e) => alive && setError({ status: e instanceof ApiError ? e.status : 0, message: e.message }));
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, lang]);
 
-  async function start() {
-    if (!test) return;
+  async function start(e: FormEvent) {
+    e.preventDefault(); // Enter in the name field starts the task too
+    if (!test || starting) return;
     setStarting(true);
     try {
       const device = window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop";
       const r = await startSession(test.id, name.trim() || undefined, device);
-      if (USE_MOCK && !test.prototypeUrl.startsWith("/")) {
+      if (USE_MOCK && !onThisSite(test.prototypeUrl)) {
         // Preview build: t.js for outside prototypes isn't built yet, so skip to feedback.
         router.push(`/go/${test.id}/done?session=${r.sessionId}&preview=1`);
       } else {
         // the task bar runs on the prototype's site and can't read our cookie, so the
-        // tester's language rides along next to ?ft= (before any #hash)
+        // tester's language rides along next to ?ft= (before any #hash), and so does the
+        // test id, for a shared sample prototype that hosts any test (StudyNook)
         const u = new URL(r.startUrl, window.location.href);
-        u.search = `${u.search ? `${u.search}&` : "?"}ftl=${lang}`;
+        u.search = `${u.search ? `${u.search}&` : "?"}ftl=${lang}&ftt=${encodeURIComponent(test.id)}`;
         // a full page load, exactly like opening someone's prototype on another site
         window.location.assign(u.href);
       }
@@ -165,7 +177,7 @@ export default function TesterIntroPage() {
               </span>
             </p>
 
-            <div className="mt-6 grid gap-4">
+            <form onSubmit={start} className="mt-6 grid gap-4">
               <Field label={t.name} htmlFor="tester-name" hint={t.nameHint}>
                 <Input
                   id="tester-name"
@@ -177,13 +189,11 @@ export default function TesterIntroPage() {
                   aria-describedby="tester-name-hint"
                 />
               </Field>
-              <Button size="lg" onClick={start} loading={starting} className="w-full sm:w-auto">
+              <Button type="submit" size="lg" loading={starting} className="w-full sm:w-auto">
                 {t.start} <ArrowRight className="size-4" aria-hidden />
               </Button>
-              {USE_MOCK && !test.prototypeUrl.startsWith("/") && (
-                <p className="text-sm text-muted">{t.preview}</p>
-              )}
-            </div>
+              {USE_MOCK && !onThisSite(test.prototypeUrl) && <p className="text-sm text-muted">{t.preview}</p>}
+            </form>
           </div>
         )}
       </div>

@@ -25,6 +25,7 @@ const en = {
   create: "Create a test",
   gaveUp: "You gave up — that’s useful too",
   finished: "Task finished",
+  saidDone: "You pressed “I’m done”",
   howEasy: "How easy was that?",
   legend: "Ease rating from 1 (very hard) to 5 (very easy)",
   comment: "Anything confusing? (optional)",
@@ -48,6 +49,7 @@ const COPY: Record<Lang, typeof en> = {
     create: "Buat tes",
     gaveUp: "Kamu menyerah — itu juga berguna",
     finished: "Tugas selesai",
+    saidDone: "Kamu menekan “Selesai”",
     howEasy: "Seberapa mudah tadi?",
     legend: "Nilai kemudahan dari 1 (sangat sulit) sampai 5 (sangat mudah)",
     comment: "Ada yang membingungkan? (opsional)",
@@ -77,7 +79,7 @@ function DoneInner() {
     setState("sending");
     try {
       await endSession(sessionId, {
-        outcome: outcome === "gave_up" ? "gave_up" : outcome === "success" ? "success" : undefined,
+        outcome: outcome === "gave_up" || outcome === "success" || outcome === "missed_goal" ? outcome : undefined,
         easeScore: ease,
         comment: comment.trim() || undefined,
       });
@@ -116,7 +118,7 @@ function DoneInner() {
   return (
     <form onSubmit={submit} className="stagger mt-10 grid gap-6">
       <div>
-        <Tape as="p">{outcome === "gave_up" ? t.gaveUp : t.finished}</Tape>
+        <Tape as="p">{outcome === "gave_up" ? t.gaveUp : outcome === "missed_goal" ? t.saidDone : t.finished}</Tape>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">{t.howEasy}</h1>
       </div>
       <fieldset>

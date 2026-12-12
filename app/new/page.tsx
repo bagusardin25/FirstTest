@@ -18,6 +18,7 @@ const en = {
   previewMode: "Preview mode: this test is stored in your browser only until the backend is connected.",
   snippetLabel: "1 · Paste before </body> in your prototype",
   snippetHint: "It does nothing for normal visitors — only for people who arrive through your tester link.",
+  snippetSample: "StudyNook already has this line, so you can skip this step and send the link.",
   snippetWhat: "What is this, and where does it go?",
   snippetWhy:
     "This one line shows the task bar and records clicks on your prototype. Without it, testers see no task bar and nothing is recorded.",
@@ -33,10 +34,10 @@ const en = {
   tryLink: "Try the tester link yourself",
   title: "Create a test",
   intro: "One prototype, one task. You will get a script tag, a tester link and a private dashboard.",
-  noPrototype: "No prototype yet? Use any website you know the address of, or fill in an example.",
+  noPrototype: "No prototype yet? Try the flow on StudyNook, our sample app that already has the FirstTest script.",
   fillExample: "Fill in an example",
-  exampleFilled: "Example filled in.",
-  example: { name: "Campus Canteen", task: "Order a coffee for pickup at 10 am." },
+  exampleFilled: "Example filled in: StudyNook.",
+  example: { name: "StudyNook", task: "Book a study room for tomorrow at 3 pm." },
   name: "Prototype name",
   link: "Prototype link",
   linkHint: "Where testers start. Any site where you can add a script tag.",
@@ -56,7 +57,7 @@ const en = {
   previewNote: "Example only. Testers see the real bar at the bottom of your prototype.",
   err: {
     name: "Give your prototype a short name.",
-    url: "Enter a link like brewlist.vercel.app. Don’t know one? Use example.com.",
+    url: "Enter a link like brewlist.vercel.app. No prototype yet? Use “Fill in an example” above.",
     taskShort: "Describe one thing testers should try, e.g. “Sign up for the waitlist.”",
     taskLong: "Keep the task under 160 characters — one action, one sentence.",
     fallback: "Something went wrong. Try again.",
@@ -72,6 +73,7 @@ const COPY: Record<Lang, typeof en> = {
     previewMode: "Mode pratinjau: tes ini hanya tersimpan di browsermu sampai backend tersambung.",
     snippetLabel: "1 · Tempel sebelum </body> di prototipemu",
     snippetHint: "Tidak berpengaruh untuk pengunjung biasa — hanya untuk orang yang datang lewat link pengujimu.",
+    snippetSample: "StudyNook sudah memasang baris ini, jadi langkah ini bisa dilewati. Langsung kirim linknya.",
     snippetWhat: "Ini apa, dan ditempel di mana?",
     snippetWhy:
       "Satu baris ini yang memunculkan bar tugas dan merekam klik penguji di prototipemu. Tanpa ini, penguji tidak melihat bar tugas dan tidak ada yang terekam.",
@@ -87,10 +89,10 @@ const COPY: Record<Lang, typeof en> = {
     tryLink: "Coba link penguji sendiri",
     title: "Buat tes",
     intro: "Satu prototipe, satu tugas. Kamu akan mendapat tag script, link penguji, dan dashboard privat.",
-    noPrototype: "Belum punya prototipe? Pakai website apa saja yang kamu hafal alamatnya, atau isi dengan contoh.",
+    noPrototype: "Belum punya prototipe? Coba alurnya di StudyNook, aplikasi contoh kami yang sudah terpasang script FirstTest.",
     fillExample: "Isi dengan contoh",
-    exampleFilled: "Contoh sudah diisi.",
-    example: { name: "Kantin Kampus", task: "Pesan kopi untuk diambil jam 10 pagi." },
+    exampleFilled: "Contoh sudah diisi: StudyNook.",
+    example: { name: "StudyNook", task: "Pesan ruang belajar untuk besok jam 3 sore." },
     name: "Nama prototipe",
     link: "Link prototipe",
     linkHint: "Tempat penguji mulai. Situs apa saja yang bisa kamu tambahi tag script.",
@@ -110,7 +112,7 @@ const COPY: Record<Lang, typeof en> = {
     previewNote: "Hanya contoh. Penguji melihat bar aslinya di bagian bawah prototipemu.",
     err: {
       name: "Beri prototipemu nama singkat.",
-      url: "Masukkan link seperti brewlist.vercel.app. Tidak hafal? Pakai example.com.",
+      url: "Masukkan link seperti brewlist.vercel.app. Belum punya prototipe? Pakai “Isi dengan contoh” di atas.",
       taskShort: "Tulis satu hal yang perlu dicoba penguji, misalnya “Gabung daftar tunggu.”",
       taskLong: "Buat tugasnya di bawah 160 karakter — satu tindakan, satu kalimat.",
       fallback: "Ada yang salah. Coba lagi.",
@@ -130,6 +132,17 @@ type Errors = Partial<Record<"name" | "prototypeUrl" | "task", ErrKey>> & {
   /** a message from the API, or null for our own fallback text */
   form?: string | null;
 };
+
+/** StudyNook, the sample prototype on this site: it already loads the FirstTest script for any test */
+const SAMPLE_APP_PATH = "/demo-app";
+function isSampleApp(url: string) {
+  try {
+    const u = new URL(url);
+    return u.origin === window.location.origin && u.pathname.startsWith(SAMPLE_APP_PATH);
+  } catch {
+    return false;
+  }
+}
 
 function validate(v: { name: string; prototypeUrl: string; task: string }): Errors {
   const e: Errors = {};
@@ -167,15 +180,15 @@ export default function NewTestPage() {
     setErrors((er) => (er[k as keyof Errors] ? { ...er, [k]: undefined } : er));
   };
 
-  // A first-time builder often has no prototype yet: fill a ready example
-  // (any site works) so they can see the whole flow. Keeps a typed builder name.
+  // A first-time builder often has no prototype yet: fill in StudyNook, which already
+  // has the script, so testers really get the task bar. Keeps a typed builder name.
   function fillExample() {
     setValues((v) => ({
       ...v,
       name: t.example.name,
-      prototypeUrl: "https://example.com",
+      prototypeUrl: `${window.location.origin}${SAMPLE_APP_PATH}`,
       task: t.example.task,
-      successUrlContains: "",
+      successUrlContains: `${SAMPLE_APP_PATH}/booked`,
     }));
     setErrors({});
     setExampleFilled(true);
@@ -227,7 +240,11 @@ export default function NewTestPage() {
             </div>
             <Card className="grid gap-6 p-5 sm:p-6">
               <div className="grid gap-2">
-                <CopyField label={t.snippetLabel} value={result.snippet} hint={t.snippetHint} />
+                <CopyField
+                  label={t.snippetLabel}
+                  value={result.snippet}
+                  hint={isSampleApp(result.test.prototypeUrl) ? t.snippetSample : t.snippetHint}
+                />
                 <details className="text-sm text-ink-soft">
                   <summary className="w-fit cursor-pointer font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
                     {t.snippetWhat}

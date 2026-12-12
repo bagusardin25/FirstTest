@@ -5,6 +5,9 @@
 // Speaks the tester's language, passed in the tester link (?ftl=en|id).
 // When the success page is reached the clock stops, but the tester stays on that
 // page (they usually want to see what they made) until they choose to give feedback.
+// "I'm done" pressed anywhere else, on a test that has a success page, is recorded
+// as missed_goal: the tester thought they were done, which the builder needs to see.
+// data-firsttest="*" (the StudyNook sample) hosts any test: the tester link names it.
 import { redactUrl } from "../lib/url";
 import * as rec from "../lib/recorder";
 import type { TestEvent } from "../lib/types";
@@ -15,7 +18,8 @@ type Outcome = rec.Finish;
 const FEEDBACK_KEY = "firsttest.feedback.v1";
 const FEEDBACK_TTL_MS = 30 * 60 * 1000;
 const FOLD_KEY = "firsttest.fold.v1";
-type Pending = { testId: string; href: string; task: string; ms: number; at: number; lang: "en" | "id" };
+/** any: saved on a page that hosts any test (data-firsttest="*"), so only such a page shows it again */
+type Pending = { testId: string; href: string; task: string; ms: number; at: number; lang: "en" | "id"; any?: boolean };
 
 const COPY = {
   en: {
@@ -96,11 +100,11 @@ const SCRIPT = document.currentScript as HTMLScriptElement | null;
 
 function boot() {
   const script = SCRIPT ?? document.querySelector<HTMLScriptElement>("script[data-firsttest]");
-  const testId = script?.dataset.firsttest;
-  if (!script || !testId) return;
-  if (!rec.init(testId)) {
+  const pageTest = script?.dataset.firsttest;
+  if (!script || !pageTest) return;
+  if (!rec.init(pageTest)) {
     // the task is over but feedback is still open (e.g. the tester reloaded the success page)
-    const p = pendingFeedback(testId);
+    const p = pendingFeedback(pageTest);
     if (p) {
       const lang = p.lang === "id" ? "id" : "en"; // the session (and its language) is gone by now
       mount(p.task, COPY[lang], lang).finished(p.href, p.ms);
@@ -108,6 +112,8 @@ function boot() {
     return; // not a tester session: do nothing at all
   }
 
+  const testId = rec.getSnapshot()!.testId; // the page's own test, or the one the tester link named
+  const lang = rec.sessionLang();
   const api = new URL(script.src, location.href).origin;
   const post = (path: string, body: unknown) =>
     fetch(api + path, {
@@ -122,10 +128,10 @@ function boot() {
   const send = (sessionId: string, events: TestEvent[]) =>
     post(`/api/sessions/${sessionId}/events`, { events: events.map((e) => ({ ...e, url: redactUrl(e.url) })) });
 
-  fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}`)
+  // ?lang: the sample test has an Indonesian version of its task
+  fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}?lang=${lang}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((test: { task: string; successUrlContains?: string }) => {
-      const lang = rec.sessionLang();
       const ui = mount(test.task, COPY[lang], lang);
       let ending = false;
 
@@ -141,7 +147,15 @@ function boot() {
         const href = `${api}/go/${r.testId}/done?session=${r.sessionId}&outcome=${outcome}`;
         const ended = post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
         if (reachedGoal) {
-          savePending({ testId: r.testId, href, task: test.task, ms: r.durationMs, at: Date.now(), lang });
+          savePending({
+            testId: r.testId,
+            href,
+            task: test.task,
+            ms: r.durationMs,
+            at: Date.now(),
+            lang,
+            any: pageTest === rec.ANY_TEST,
+          });
           ui.finished(href, r.durationMs);
           return;
         }
@@ -150,7 +164,7 @@ function boot() {
         setTimeout(() => location.assign(href), outcome === "success" ? 1100 : 300);
       }
 
-      ui.onDone = () => void end("success");
+      ui.onDone = () => void end(rec.doneOutcome(test.successUrlContains));
       ui.onGiveUp = () => void end("gave_up");
       const detach = rec.attach({
         successUrlContains: test.successUrlContains,
@@ -163,10 +177,11 @@ function boot() {
     });
 }
 
-function pendingFeedback(testId: string): Pending | null {
+function pendingFeedback(pageTest: string): Pending | null {
   try {
     const p = JSON.parse(sessionStorage.getItem(FEEDBACK_KEY) ?? "null") as Pending | null;
-    if (p && p.testId === testId && Date.now() - p.at < FEEDBACK_TTL_MS) return p;
+    const mine = pageTest === rec.ANY_TEST ? !!p?.any : p?.testId === pageTest;
+    if (p && mine && Date.now() - p.at < FEEDBACK_TTL_MS) return p;
   } catch {
     /* storage blocked or bad JSON: no button */
   }

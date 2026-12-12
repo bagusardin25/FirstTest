@@ -4,14 +4,14 @@
 
 ### The hallway usability test, in a link.
 
-For student and indie builders who need to know what to fix before demo day.<br>
-Paste one script tag, write one task, send testers a link — see who finished, where they got stuck, and what changed after your fix.
+Student builders ship prototypes without ever watching someone else use them.<br>
+FirstTest lets five friends try one task on your real prototype and shows where they got stuck, before a judge finds it at demo time.
 
 <p>
-  <a href="https://youtu.be/WmvWjO5m1lU"><strong>▶ Watch the demo (2:20)</strong></a> &nbsp;·&nbsp;
   <a href="https://firsttest-omega-ten.vercel.app"><strong>Live app</strong></a> &nbsp;·&nbsp;
-  <a href="https://firsttest-omega-ten.vercel.app/go/demo">Be a tester (1 min)</a> &nbsp;·&nbsp;
-  <a href="https://firsttest-omega-ten.vercel.app/d/demo?key=demo">Sample dashboard</a>
+  <a href="#try-it-in-2-minutes"><strong>Try it in 2 minutes</strong></a> &nbsp;·&nbsp;
+  <a href="https://youtu.be/WmvWjO5m1lU">▶ Demo video (2:20)</a> &nbsp;·&nbsp;
+  <a href="#results-from-real-testers">Real test results</a>
 </p>
 
 <p>
@@ -19,28 +19,97 @@ Paste one script tag, write one task, send testers a link — see who finished, 
   <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/Postgres-Neon-00a37a?logo=postgresql&logoColor=white" alt="Postgres on Neon">
   <img src="https://img.shields.io/badge/deployed-Vercel-1a1a17?logo=vercel&logoColor=white" alt="Deployed on Vercel">
-  <img src="https://img.shields.io/badge/unit%20tests-33%20passing-15803d" alt="33 unit tests passing">
+  <img src="https://img.shields.io/badge/unit%20tests-55%20passing-15803d" alt="55 unit tests passing">
+  <img src="https://img.shields.io/badge/license-MIT-1a1a17" alt="MIT license">
 </p>
 
-<br>
-
-<img src="docs/readme/hero.png" width="100%" alt="FirstTest dashboard comparing Round 1 and Round 2 of the sample test, next to the StudyNook sample prototype on a phone with the FirstTest task bar at the bottom">
-
-<sub>Screens in this README show the labelled <b>sample test</b> (fixture sessions), not real users, unless marked “Real run”.</sub>
-
-<br>
-
 <sub>
-  <a href="#watch-the-demo">Demo</a> &nbsp;·&nbsp;
-  <a href="#verify-in-2-minutes">Verify in 2 min</a> &nbsp;·&nbsp;
+  <a href="#the-problem">Problem</a> &nbsp;·&nbsp;
+  <a href="#results-from-real-testers">Real results</a> &nbsp;·&nbsp;
+  <a href="#why-not-hotjar-or-clarity">Why not Hotjar or Clarity?</a> &nbsp;·&nbsp;
+  <a href="#try-it-in-2-minutes">Try it in 2 min</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="#experiment-01-tested-on-itself">Experiment 01</a> &nbsp;·&nbsp;
-  <a href="#whats-real-vs-mocked">Real vs mocked</a> &nbsp;·&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#whats-real-vs-sample">Real vs sample</a> &nbsp;·&nbsp;
   <a href="#run-locally">Run locally</a>
 </sub>
 
 </div>
+
+---
+
+## The problem
+
+You built the prototype, so every button looks obvious to you. Often the first person who isn't you to use it is a judge at demo time, and that's when the "obvious" button turns out not to be. Usability research has long held that about five testers surface most of the big problems ([Nielsen Norman Group, 2000](https://www.nngroup.com/articles/why-you-only-need-to-test-with-5-users/)). But nobody sets up a study the week before a deadline: research platforms want accounts and participant panels, and analytics only tell you something once you have traffic.
+
+FirstTest is the smallest version of that hallway test:
+
+1. **Paste one script tag** into your prototype and **write one task**, e.g. *"Book a study room for tomorrow at 3 pm."*
+2. **Send the tester link to five friends.** They do the task on your real prototype, with a small task bar. Nothing to install, no account.
+3. **See who finished, where they got stuck, and the top 3 fixes.** Fix it, start Round 2, and FirstTest compares the rounds.
+
+---
+
+## Results from real testers
+
+We test FirstTest with FirstTest. Our own test asks people to *create a test for any website and open its dashboard*, and FirstTest's own snippet records them. Rounds 1–2 were AI QA smoke tests ([below](#before-friends-experiment-01-ai-qa)). From Round 3 on, the testers are the builder's friends (students) on their own devices.
+
+| Round | Testers | Really finished | Median time | Ease (1–5) | What we changed next |
+|---|---|---:|---:|---:|---|
+| **3** | 1 friend | 0 of 1 | – | 2 | They gave up on the create page after 57 s and left no comment. Our guess: a first-time visitor has no prototype link at hand. We added a *No prototype yet?* hint, a **Fill in an example** button, and Bahasa Indonesia. |
+| **4** | 7 friends, 9 sessions | **8 of 9** | 32 s | 4.5 | 5 of the 7 written comments said that clicking **Open dashboard** jumped straight to the rating page, so they never saw their dashboard; a sixth only saw it empty before being moved on. Now reaching the goal stops the clock, the tester stays, and taps **Give feedback**. We also stopped the task bar covering the field you type in, framed the preview as an example, explained the script-tag step, and switched the task to Indonesian. |
+| **5** | 4 new friends, 1 on a phone | **3 of 4** | 18 s | 3.5 | One tester gave up: our own hint said "your campus site works", and they didn't know its address. Now the hint and the link error suggest `example.com`, `https://` is added where you can see it, the success-page field has an example, and on phones the task bar is smaller and can be hidden. |
+| **6** | open now | | | | |
+
+Times and ease are for testers who really finished; ease is the average of the ratings given. Two Round 5 testers commented on what we added after Round 4: the script-tag explainer helped, the dashboard no longer disappears, and the **Give feedback** button is easy to tap on a phone.
+
+**Testing also caught FirstTest's own mistakes:**
+
+- **A success rule that matched too much.** In Round 4 the dashboard said **9 of 9** finished. One tester had only opened the sample dashboard, and its address matched our success rule (`/d/`). The real *Open dashboard* link now carries a marker (`created=1`), and a new round can change the success page. That change is written into the round's note.
+- **Typing that looks like hesitation.** In Round 5 the dashboard's top fix was "make *Create test* easier to find", because people "paused" 9 s before clicking it. They were filling in the form. The recorder never records keystrokes, so typing looks like a pause. We treat that fix as a known limit, not a finding.
+
+> **Read this as a hallway test, not a study.** The testers are friends of the builder, the rounds are small, two Round 4 friends took the test twice, and times come from FirstTest's own clock.<br>
+> **Evidence:** [every session, anonymised, with the round notes](evidence/2026-12-12-real-rounds-3-5.md).
+
+---
+
+## Why not Hotjar or Clarity?
+
+Analytics show what your traffic did. FirstTest shows whether five people could finish one task.
+
+| | **FirstTest** | **Session analytics**<br>([Hotjar](https://www.hotjar.com), [Microsoft Clarity](https://clarity.microsoft.com)) |
+|---|:---:|:---:|
+| Works before you have users | ✅ you send the link to five people | ❌ needs visitors |
+| No account needed to run a test | ✅ for builder and testers | ❌ |
+| One task, finished or not, for each tester | ✅ | ❌ |
+| Compares Round 1 vs Round 2 after a fix | ✅ with your note on what changed | ❌ |
+| Writes your "what we learned" section | ✅ Markdown export | ❌ |
+| Heatmaps and session video | ❌ clicks, pages and pauses only | ✅ |
+
+Hotjar and Clarity are the right tools once a site has traffic: they show patterns across many visitors. A student prototype the week before demo day has no traffic. It has five friends and a deadline. FirstTest asks each of them one question: *could you do it?*
+
+The closer cousins are research platforms like [Maze](https://maze.co) and [Lyssna](https://www.lyssna.com): full suites with accounts, participant panels and Figma prototype tests. FirstTest is the small version: free, no account, one task on the prototype you already built, with the round-over-round comparison and the write-up built in.
+
+---
+
+## Try it in 2 minutes
+
+No account needed. Everything below runs on the live app.
+
+**As a tester (about 1 minute)**
+
+1. Open [**/go/demo**](https://firsttest-omega-ten.vercel.app/go/demo), or press **Be a tester — 1 min** on the [home page](https://firsttest-omega-ten.vercel.app). Type a first name if you like, then press **Start the task**.
+2. You land on **StudyNook**, a sample prototype that loads the same one-line `t.js` a builder pastes. Do the task: *Book a study room for tomorrow at 3 pm.* The bar at the bottom has **I'm done** and **Give up**. On a phone you can **Hide** it.
+3. Reaching the **You're booked** page stops the clock. The bar says you reached the goal. Look around, then tap **Give feedback →**.
+4. Pick how easy it was (1–5), add a comment if you like, and press **Send feedback**.
+5. Press **See your session on the sample dashboard**. Your run is under **Visitors trying the sample**, tagged **you**. Expand it to see every click, page and pause. The Round 1 → Round 2 numbers above it come from 10 labelled fixture sessions, so every judge sees the same baseline.
+
+**As a builder (about 1 minute)**
+
+6. Open [**/new**](https://firsttest-omega-ten.vercel.app/new), press **Fill in an example**, then **Create test**. You get a one-line script tag, a tester link and a private dashboard link.
+7. The example points at StudyNook, which already loads the script, so you can skip step 1 of the card. Press **Try the tester link yourself**, do the task, then **Open dashboard**: your run is in Round 1 of your own test.
+8. Back on the [sample dashboard](https://firsttest-omega-ten.vercel.app/d/demo?key=demo), open **Iteration log** and press **Copy Markdown**: that's the "What we learned" section for a README or Devpost.
+
+From source: `pnpm install && pnpm verify` (lint, typecheck, 55 unit tests, snippet bundle, production build).
 
 ---
 
@@ -51,44 +120,32 @@ Paste one script tag, write one task, send testers a link — see who finished, 
     <img src="docs/readme/video.png" width="100%" alt="FirstTest demo video on YouTube, 2 minutes 20 seconds: See where testers get stuck">
   </a>
   <br>
-  <sub>Click to watch on YouTube (2:20) — live builder setup, mobile tester flow, sample dashboard, and Experiment 01.</sub>
+  <sub>Click to watch on YouTube (2:20): builder setup, mobile tester flow, sample dashboard, and Experiment 01. Recorded on 12 Dec, before the friend rounds above.</sub>
 </p>
-
----
-
-## Verify in 2 minutes
-
-Try the full loop live in your browser (no account needed):
-
-1. Open [firsttest-omega-ten.vercel.app](https://firsttest-omega-ten.vercel.app) and click **Be a tester — 1 min** (or jump directly to [/go/demo](https://firsttest-omega-ten.vercel.app/go/demo)).
-2. Complete the task on the sample prototype (**StudyNook** — book a study room). Reaching the booking confirmation page ends the task automatically, then prompts for a 1–5 ease rating.
-3. Click **See your session on the sample dashboard** — your recorded run appears under **Visitors trying the sample** (badged **you**, with an expandable step-by-step timeline). The Round 1 → Round 2 story above it is computed solely from the labelled fixture sessions so every judge sees the same baseline.
-
-To verify locally from source:
-
-```bash
-pnpm install && pnpm verify   # lint, typecheck, 33 unit tests, snippet bundle, and production build
-```
 
 ---
 
 ## How it works
 
+<sub>The screens in this section show the labelled <b>sample test</b> (fixture sessions, StudyNook), not real users.</sub>
+
+<img src="docs/readme/hero.png" width="100%" alt="Sample data: FirstTest dashboard comparing Round 1 and Round 2 of the sample test, next to the StudyNook sample prototype on a phone with the FirstTest task bar at the bottom">
+
 ### 1 · Write one task
 
-Enter your prototype link, one plain-language task, and an optional success URL fragment. FirstTest gives you a one-line script tag, a shareable tester link, and a private dashboard link — no login required.
+Enter your prototype link, one plain-language task, and optionally the page that means "done" (e.g. `/thanks`). FirstTest gives you a one-line script tag, a tester link, and a private dashboard link. No login needed.
 
 <img src="docs/readme/create.png" width="100%" alt="The Create a test form filled in for StudyNook, with a preview of the task bar testers will see">
 
 ### 2 · Testers try your real prototype
 
-Testers open the link on any phone or laptop with nothing to install. They land on your real prototype with a compact bottom task bar. FirstTest records clicks, page changes, and timing — **never keystrokes or input values**. Reaching the success page stops the clock automatically; the tester can look around, then taps **Give feedback** to rate how easy it was.
+Testers open the link on any phone or laptop, with nothing to install. They land on your real prototype with a compact task bar at the bottom. FirstTest records clicks, page changes and timing, **never keystrokes or input values**. Reaching the success page stops the clock. The tester can look around, then taps **Give feedback** to rate how easy it was. FirstTest works in English and Bahasa Indonesia.
 
 <img src="docs/readme/tester-flow.png" width="100%" alt="Four phone screens: the tester intro, the StudyNook prototype with the task bar, the You're booked success page, and the ease rating">
 
 ### 3 · See where they got stuck
 
-Pure detectors group dead clicks, rage clicks, and long pauses by element and page, rank them by how many testers hit each issue, and generate three rule-based fixes. Expand any tester row to inspect every step and their closing comment.
+Pure detectors find dead clicks, rage clicks and long pauses, and group them by element and page. They rank them by how many testers hit each one and turn the top ones into three rule-based fixes. Expand any tester row to see every step and their comment.
 
 <table>
   <tr>
@@ -107,71 +164,68 @@ Pure detectors group dead clicks, rage clicks, and long pauses by element and pa
 
 ### 4 · Fix it, run Round 2, see what changed
 
-Ship your fix and start Round 2 using the same tester link. FirstTest compares finish rate, median time, dead clicks, rage clicks, and ease score across rounds — and the **Iteration Log** exports a ready-to-paste **“What we learned”** Markdown section for your README or Devpost story.
+Ship your fix and start Round 2 with the same tester link. Write what you changed, and reword the task or the success page if you need to. Those changes are logged too. FirstTest compares finish rate, median time, dead clicks, rage clicks and ease across rounds. The **Iteration log** exports a ready-to-paste **"What we learned"** Markdown section.
 
 <table>
   <tr>
     <td width="50%" align="center">
       <img src="docs/readme/round2.png" width="100%" alt="Round 2 dashboard: 2 of 5 finished in Round 1, 5 of 5 in Round 2, with the change for each metric">
       <br>
-      <sub>Round 1 → Round 2 metric comparison</sub>
+      <sub>Round 1 → Round 2 metric comparison (sample data)</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/readme/iteration-log.png" width="100%" alt="Iteration log comparing Round 1 and Round 2, with the Markdown export">
       <br>
-      <sub>Iteration Log with one-click Markdown export</sub>
+      <sub>Iteration log with one-click Markdown export (sample data)</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## Experiment 01: Tested on itself
+## Before friends: Experiment 01 (AI QA)
 
-On **12 Dec 2026**, we pointed FirstTest's own `/t.js` snippet at its own `/new` test-creation page across two rounds (one AI QA run per round on a phone-sized viewport):
+On **12 Dec 2026**, before any friend tested it, we pointed FirstTest's own `/t.js` at its own `/new` page for two rounds. Each round was one AI QA session on a phone-sized screen.
 
-| Round | Finished | Submits | Ease | Time | Key takeaway |
+| Round | Finished | Submits | Ease | Time | Takeaway |
 |---|---:|---:|---:|---:|---|
-| **Round 1** | 1/1 | 2 | 3/5 | 51 s | Caught 4 real issues (details below) |
-| **Round 2 (fixed)** | 1/1 | 1 | 5/5 | 20 s | Clean single-pass setup after fixes |
+| **Round 1** | 1/1 | 2 | 3/5 | 51 s | Caught 4 real issues (below) |
+| **Round 2 (fixed)** | 1/1 | 1 | 5/5 | 20 s | One clean pass after the fixes |
 
 **Four issues caught in Round 1 and fixed before Round 2:**
-- **URL privacy leak:** full page addresses stored the private `?key=` of a newly created dashboard → query values are now stripped (`?key=…` → `?key`) in both the snippet and the API.
-- **Rage-click false positive:** triple-clicking inside a text input to select text was flagged as rage → clicks inside text fields are now excluded from rage detection.
-- **Strict URL input:** entering a bare domain without `https://` failed validation → `https://` is now prepended automatically.
-- **Non-clickable link field:** the private dashboard link could be copied but not opened directly → added an **Open** button next to **Copy**.
+- **URL privacy leak:** full page addresses stored the private `?key=` of a newly created dashboard. Query values are now stripped (`?key=…` → `?key`) in both the snippet and the API.
+- **Rage-click false positive:** triple-clicking inside a text input to select text counted as rage. Clicks inside text fields no longer count.
+- **Strict URL input:** a bare domain without `https://` failed validation. `https://` is now added.
+- **Link you couldn't open:** the private dashboard link could be copied but not opened. It now has an **Open** button next to **Copy**.
 
-> **Honest caveat:** This is a smoke test, not a user study — one AI QA session per round, no outside testers yet, and timings include agent latency.
-
-<p align="center">
-  <img src="docs/readme/experiment.png" width="85%" alt="Experiment 01 card: 2 rounds, AI QA only. Round 1: 2 submits, ease 3 of 5, 51 s. Round 2 after fixes: 1 submit, ease 5 of 5, 20 s">
-</p>
+> **Caveat:** a smoke test, not a user study. One AI QA session per round, and the times include the agent's own delays. Friends took over from Round 3 ([results above](#results-from-real-testers)).
 
 **Evidence:** [Experiment 01 write-up](evidence/2026-12-12-experiment-01.md) &nbsp;·&nbsp; [FirstTest's own Markdown export](evidence/2026-12-12-experiment-01-iteration-log.md) &nbsp;·&nbsp; [What testing changed (9 findings)](evidence/2026-12-12-what-testing-changed.md)
 
 ---
 
-## What's real vs mocked
+## What's real vs sample
 
 | Part | Status | Details |
 |---|---|---|
-| Web app UI (`/`, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`) | **Live** | Full Next.js App Router UI deployed on Vercel. |
-| Embeddable snippet `/t.js` (9 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the exact same one-line snippet a builder pastes. |
-| API (`app/api/**`) + Postgres (Neon) | **Live** | 9 REST endpoints with SHA-256 hashed dashboard keys — [live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
-| Cross-origin recording | **Checked** | Plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production — [evidence](evidence/2026-12-12-cross-origin-check.md). Not yet tested on a third-party project. |
-| Public sample test (`demo`) | **Sample fixture** | Metrics come strictly from 10 labelled fixture sessions (`mocks/sample-test.ts`). Visitor runs appear in a separate card (other visitors' names/comments hidden). Read-only: no new rounds. |
-| Testing of FirstTest itself | **AI QA only** | Builder + AI QA runs only — [what testing changed](evidence/2026-12-12-what-testing-changed.md). No outside testers yet (none planned before deadline). |
-| AI-written “Top 3 fixes” | **Not yet** | Rule-based fixes derived from recorded stuck points work now. |
+| Web app UI (`/`, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`) | **Live** | Next.js App Router on Vercel, in English and Bahasa Indonesia. |
+| Embeddable snippet `/t.js` (12 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
+| API (`app/api/**`) + Postgres (Neon) | **Live** | 9 REST endpoints; dashboard keys stored only as SHA-256 hashes. [Live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
+| Cross-origin recording | **Checked** | A plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production. [Evidence](evidence/2026-12-12-cross-origin-check.md). Not yet tested on someone else's project. |
+| Testing of FirstTest itself | **Real people** | Rounds 3–5: 14 sessions from the builder's friends. [Evidence](evidence/2026-12-12-real-rounds-3-5.md). Rounds 1–2 were AI QA. |
+| Public sample test (`demo`) | **Sample fixture** | Its metrics come only from 10 labelled fixture sessions (`mocks/sample-test.ts`). Visitor runs appear in a separate card, with other visitors' names and comments hidden. Read-only: no new rounds. |
+| AI-written "Top 3 fixes" | **Not yet** | Rule-based fixes from the recorded stuck points work now. |
 
 ---
 
 ## Honest limits
 
-- **Clicks, pages, and timing only** — no session video recordings or visual heatmaps.
-- **Privacy by design** — never records keystrokes, input values, or URL query values.
-- **Small-sample hallway signal** — five testers uncover major blockers, not subtle statistical differences.
-- **Script tag required** — your prototype must allow embedding a `<script>` tag.
-- **Continuous animations** — any DOM mutation within 1 s counts as a response to a click, so pages that animate constantly can mask dead clicks.
+- **Clicks, pages and timing only:** no session video and no heatmap images.
+- **Privacy by design:** never records keystrokes, input values or URL query values. Because of that, **time spent typing looks like a pause** to the detectors.
+- **Success rules match text in the URL.** Pick a page only finishers reach (or a marker like `created=1`). A loose rule (`/d/`) counted one false success in our own Round 4.
+- **Small-sample hallway signal:** five testers find the big blockers, not subtle statistical differences.
+- **Script tag required:** your prototype must let you add a `<script>` tag.
+- **Constant animations:** any DOM change within 1 s counts as a response to a click, so a page that animates all the time can hide dead clicks.
 
 ---
 
@@ -179,20 +233,20 @@ On **12 Dec 2026**, we pointed FirstTest's own `/t.js` snippet at its own `/new`
 
 | Path | Responsibility |
 |---|---|
-| `snippet/t.ts`, `lib/recorder.ts` → `public/t.js` | Vanilla-TS browser recorder & floating task bar (bundled to 9 KB IIFE with esbuild). |
-| `lib/metrics.ts` | Pure detectors for dead clicks, rage clicks, long pauses, stuck points, and round metrics. |
-| `lib/sample-view.ts`, `lib/url.ts`, `lib/report.ts` | Public sample visitor isolation, URL query-value redaction, and Markdown Iteration Log generator. |
-| `app/api/**`, `lib/server/` | 9 REST endpoints, input validation, CORS helpers, and plain-SQL Neon Postgres store. |
-| `app/` | Landing (`/`), test setup (`/new`), tester flow (`/go/[id]`), dashboard (`/d/[id]`), iteration log (`/d/[id]/log`), and StudyNook prototype (`/demo-app`). |
-| `mocks/sample-test.ts` | Labelled 10-session fixture powering the sample story. |
-| `tests/` | 33 Vitest unit tests across 5 suites (`metrics`, `validate`, `url`, `sample-view`, `report`). |
-| `examples/plain-html/` | Standalone zero-framework HTML prototype used for cross-origin snippet verification. |
+| `snippet/t.ts`, `lib/recorder.ts` → `public/t.js` | Vanilla-TS recorder and floating task bar (a 12 KB IIFE bundled with esbuild). |
+| `lib/metrics.ts` | Pure detectors for dead clicks, rage clicks, long pauses, stuck points and round metrics. |
+| `lib/sample-view.ts`, `lib/url.ts`, `lib/report.ts` | Keeps sample visitors separate, strips URL query values, and generates the Markdown iteration log. |
+| `app/api/**`, `lib/server/` | 9 REST endpoints, input validation (including round changes), CORS helpers, and a plain-SQL Neon Postgres store. |
+| `app/`, `components/lang.tsx`, `proxy.ts` | Pages (landing, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`, StudyNook `/demo-app`) and the English/Indonesian switch (`?lang=id`, cookie, browser language). |
+| `mocks/sample-test.ts` | The labelled 10-session fixture behind the sample story. |
+| `tests/` | 55 Vitest unit tests in 7 suites (`metrics`, `validate`, `url`, `sample-view`, `report`, `recorder`, `sample-i18n`). |
+| `examples/plain-html/` | A standalone HTML prototype used to check the snippet across origins. |
 
 ---
 
 ## Run locally
 
-### Option A · Mock mode (no database required)
+### Option A · Mock mode (no database)
 
 ```bash
 pnpm install
@@ -213,14 +267,19 @@ pnpm dev                     # http://localhost:3000
 ### Verify everything
 
 ```bash
-pnpm verify                  # eslint + tsc --noEmit + 33 Vitest tests + snippet build + next build
+pnpm verify                  # eslint + tsc --noEmit + 42 Vitest tests + snippet build + next build
 ```
 
 ---
 
 ## Prior work, credits & team
 
-- **Built during the event:** Created from scratch during the Silicon Valley Buildathon (planning started 11 Dec 2026; initial commit `c027686` on 12 Dec 2026).
-- **Reused libraries & infrastructure:** Next.js (`create-next-app`), Tailwind CSS, `lucide-react`, Geist fonts, `clsx`, `tailwind-merge`, `@neondatabase/serverless`, `esbuild`, Vitest, `tsx`, and Neon Postgres (free plan via Vercel Marketplace).
-- **AI assistance & demo media:** Built with assistance from AI coding tools (Claude Code). Demo video narration uses an AI voice (Kokoro TTS) with generated background music; all README screenshots are captured from the live deployed app.
-- **Team:** **Bagus Ardin Prayoga** ([@bagusardin25](https://github.com/bagusardin25)) — solo student builder: product concept, UX/visual design, frontend & backend implementation, `t.js` recorder, Experiment 01 testing, and demo video.
+- **Built during the event:** created from scratch during the Silicon Valley Buildathon (planning started 11 Dec 2026; first commit `c027686` on 12 Dec 2026).
+- **Reused libraries & infrastructure:** Next.js (`create-next-app`), Tailwind CSS, `lucide-react`, Geist fonts, `clsx`, `tailwind-merge`, `@neondatabase/serverless`, `esbuild`, Vitest, `tsx`, and Neon Postgres (free plan via the Vercel Marketplace).
+- **AI assistance & demo media:** built with help from an AI coding assistant (Claude Code). The demo video's narration is an AI voice (Kokoro TTS) with generated background music. README screenshots are captured from the live app.
+- **Testers:** friends of the builder who volunteered for Rounds 3–5. Their names are not published.
+- **Team:** **Bagus Ardin Prayoga** ([@bagusardin25](https://github.com/bagusardin25)). Solo student builder: product concept, UX and visual design, frontend and backend, the `t.js` recorder, running the test rounds, and the demo video.
+
+## License
+
+[MIT](LICENSE) © 2026 Bagus Ardin Prayoga

@@ -1,7 +1,12 @@
 // Shared contract between UI, mock layer, API routes and the t.js snippet.
 // Mirrors BRIEF.md §3 (API contract). Change both together.
 
-export type Outcome = "success" | "gave_up" | "abandoned" | "in_progress";
+/**
+ * success: reached the success page (or pressed "I'm done" when the test has none).
+ * missed_goal: pressed "I'm done" but never reached the test's success page:
+ * the tester thought they were done. Counts as not finished.
+ */
+export type Outcome = "success" | "missed_goal" | "gave_up" | "abandoned" | "in_progress";
 
 export type TestEventType = "start" | "click" | "nav" | "done" | "giveup";
 
@@ -96,6 +101,8 @@ export interface RoundMetrics {
   testers: number;
   finished: number;
   gaveUp: number;
+  /** pressed "I'm done" without reaching the success page */
+  missedGoal: number;
   /** 0..1 */
   successRate: number;
   /** median time of successful sessions, ms; null when nobody finished */
@@ -107,7 +114,7 @@ export interface RoundMetrics {
   avgEase: number | null;
 }
 
-export type StuckKind = "rage" | "dead" | "hesitation" | "gave_up";
+export type StuckKind = "rage" | "dead" | "hesitation" | "gave_up" | "missed_goal";
 
 export interface StuckPoint {
   roundNumber: number;

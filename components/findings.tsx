@@ -1,6 +1,6 @@
 "use client";
 
-import { Hourglass, MousePointerClick, Sparkles, Ban, Zap } from "lucide-react";
+import { Hourglass, MousePointerClick, Sparkles, Ban, Zap, Flag } from "lucide-react";
 import { useLang } from "@/components/lang";
 import { cn, fmtDuration } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
@@ -11,12 +11,20 @@ const kindMeta: Record<StuckKind, { icon: typeof Zap; tone: string }> = {
   rage: { icon: Zap, tone: "text-fail bg-fail-soft" },
   hesitation: { icon: Hourglass, tone: "text-pause bg-pause-soft" },
   gave_up: { icon: Ban, tone: "text-fail bg-fail-soft" },
+  missed_goal: { icon: Flag, tone: "text-pause bg-pause-soft" },
 };
 
 const en = {
-  kind: { dead: "Dead click", rage: "Rage clicks", hesitation: "Long pause", gave_up: "Gave up here" } as Record<StuckKind, string>,
+  kind: {
+    dead: "Dead click",
+    rage: "Rage clicks",
+    hesitation: "Long pause",
+    gave_up: "Gave up here",
+    missed_goal: "Thought done",
+  } as Record<StuckKind, string>,
   none: "Nobody got stuck in this round. Nice — try a harder task next.",
   quit: "Testers quit on this page",
+  missed: "Pressed “I’m done” here, before the success page",
   paused: "Paused",
   before: "before",
   noFixes: "Fixes appear after your first tester finishes.",
@@ -26,9 +34,16 @@ const en = {
 const COPY: Record<Lang, typeof en> = {
   en,
   id: {
-    kind: { dead: "Klik mati", rage: "Klik frustrasi", hesitation: "Jeda lama", gave_up: "Menyerah di sini" },
+    kind: {
+      dead: "Klik mati",
+      rage: "Klik frustrasi",
+      hesitation: "Jeda lama",
+      gave_up: "Menyerah di sini",
+      missed_goal: "Mengira selesai",
+    },
     none: "Tidak ada yang tersangkut di ronde ini. Mantap — coba tugas yang lebih sulit berikutnya.",
     quit: "Penguji menyerah di halaman ini",
+    missed: "Menekan “Selesai” di sini, sebelum halaman sukses",
     paused: "Jeda",
     before: "sebelum",
     noFixes: "Perbaikan muncul setelah penguji pertamamu selesai.",
@@ -57,6 +72,8 @@ export function StuckPointList({ points, testers }: { points: StuckPoint[]; test
               <p className="truncate text-[15px]">
                 {p.kind === "gave_up" ? (
                   <>{t.quit}</>
+                ) : p.kind === "missed_goal" ? (
+                  <>{t.missed}</>
                 ) : p.kind === "hesitation" ? (
                   <>
                     {t.paused} <span className="tabular">{fmtDuration(p.medianPauseMs ?? null)}</span> {t.before}{" "}

@@ -153,3 +153,41 @@ describe("Bahasa Indonesia", () => {
     expect(id.find((x) => x.kind === "pause")?.text).toMatch(/^Jeda \d+s$/);
   });
 });
+
+describe("“I’m done” before the success page (missed_goal)", () => {
+  const mk = (id: string, outcome: Session["outcome"], last: string): Session => ({
+    id,
+    testId: "t",
+    roundNumber: 1,
+    device: "desktop",
+    startedAt: "2026-12-12T00:00:00Z",
+    outcome,
+    events: [
+      { t: 0, type: "start", url: "/shop" },
+      { ...click(1000, btn, true), url: "/shop" },
+      { t: 2000, type: "nav", url: last },
+      { t: 4000, type: "done", url: last },
+    ],
+  });
+  const ss = [mk("a", "success", "/thanks"), mk("b", "missed_goal", "/cart?step=2"), mk("c", "missed_goal", "/cart")];
+  const as = ss.map(analyzeSession);
+
+  it("counts the tester but not as finished", () => {
+    const m = buildDetail(ss, [{ number: 1, startedAt: "2026-12-12T00:00:00Z" }]).metricsByRound[0];
+    expect([m.testers, m.finished, m.missedGoal, m.gaveUp]).toEqual([3, 1, 2, 0]);
+    expect(m.successRate).toBeCloseTo(1 / 3);
+  });
+  it("shows where they thought the task ended, and turns it into a fix", () => {
+    const missed = stuckPoints(ss, as).filter((p) => p.kind === "missed_goal");
+    expect(missed).toEqual([expect.objectContaining({ url: "/cart", testers: 2 })]);
+    const { fixes } = buildDetail(ss, [{ number: 1, startedAt: "2026-12-12T00:00:00Z" }]);
+    expect(fixes[0].evidence).toBe("2 of 3 testers pressed “I’m done” on /cart without reaching your success page.");
+    const id = buildDetail(ss, [{ number: 1, startedAt: "2026-12-12T00:00:00Z" }], "id").fixes[0];
+    expect(id.evidence).toBe("2 dari 3 penguji menekan “Selesai” di /cart tanpa sampai ke halaman suksesmu.");
+  });
+  it("names the last step for what it was", () => {
+    const steps = sessionSteps(ss[1], as[1]);
+    expect(steps.at(-1)).toMatchObject({ kind: "done", text: "Pressed “I’m done” before the success page" });
+    expect(sessionSteps(ss[0], as[0]).at(-1)?.text).toBe("Finished the task");
+  });
+});

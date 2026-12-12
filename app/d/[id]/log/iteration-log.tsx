@@ -27,7 +27,8 @@ const en = {
   noTesters: "No testers yet in this round.",
   mdFor: "Markdown for README / Devpost",
   copyMd: "Copy Markdown",
-  time: fmtTime,
+  /** rounds load in the browser, so this is the reader's own time zone */
+  time: (iso: string) => fmtTime(iso, LOCALE.en),
 };
 const COPY: Record<Lang, typeof en> = {
   en,
@@ -46,15 +47,7 @@ const COPY: Record<Lang, typeof en> = {
     noTesters: "Belum ada penguji di ronde ini.",
     mdFor: "Markdown untuk README / Devpost",
     copyMd: "Salin Markdown",
-    time: (iso) =>
-      new Date(iso).toLocaleString(LOCALE.id, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "UTC",
-      }) + " UTC",
+    time: (iso) => fmtTime(iso, LOCALE.id),
   },
 };
 

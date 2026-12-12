@@ -52,7 +52,7 @@ export function TaskBar({
   onDone?: () => void;
   onGiveUp?: () => void;
   /** replaces the buttons once the task is over */
-  ended?: { outcome: "success" | "gave_up"; label: string };
+  ended?: { outcome: "success" | "missed_goal" | "gave_up"; label: string };
   busy?: boolean;
   className?: string;
 }) {

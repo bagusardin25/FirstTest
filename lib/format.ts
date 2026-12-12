@@ -18,16 +18,20 @@ export function fmtPct(x: number): string {
   return `${Math.round(x * 100)}%`;
 }
 
-export function fmtTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleString("en-US", {
+/**
+ * A moment in the reader's own time zone, with the zone named: "Dec 12, 18:39 GMT+7",
+ * "12 Des, 18.39 WIB". Call it in the browser only (the server's zone is UTC).
+ */
+export function fmtTime(iso: string, locale = "en-US", timeZone?: string): string {
+  return new Date(iso).toLocaleString(locale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-    timeZone: "UTC",
-  }) + " UTC";
+    timeZoneName: "short",
+    timeZone,
+  });
 }
 
 /** Signed change between rounds, with direction-aware wording. */

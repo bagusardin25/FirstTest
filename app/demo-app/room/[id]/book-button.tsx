@@ -4,7 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Day } from "../../data";
 
-export function BookButton({ roomId, day, hour }: { roomId: string; day: Day; hour: number }) {
+export function BookButton({
+  roomId,
+  day,
+  hour,
+  label,
+  busyLabel,
+}: {
+  roomId: string;
+  day: Day;
+  hour: number;
+  label: string;
+  busyLabel: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -17,7 +29,7 @@ export function BookButton({ roomId, day, hour }: { roomId: string; day: Day; ho
       }}
       className="mt-3 h-12 w-full cursor-pointer rounded-xl bg-[#1d5c4a] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#174b3c] disabled:opacity-70"
     >
-      {busy ? "Booking…" : "Book this room"}
+      {busy ? busyLabel : label}
     </button>
   );
 }

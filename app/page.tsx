@@ -12,6 +12,7 @@ import { getLang } from "@/lib/i18n-server";
 import { SITE_URL } from "@/lib/site";
 import { buildDetail } from "@/lib/metrics";
 import { sampleRounds, sampleSessions, sampleTest } from "@/mocks/sample-test";
+import { localizeSample } from "@/mocks/sample-i18n";
 
 const SNIPPET = `<script src="${SITE_URL}/t.js"
         data-firsttest="k3v9q2ma" defer></script>`;
@@ -169,8 +170,11 @@ const COPY: Record<Lang, typeof en> = {
 };
 
 export default async function Home() {
-  const t = COPY[await getLang()];
+  const lang = await getLang();
+  const t = COPY[lang];
   const { metricsByRound } = buildDetail(sampleSessions, sampleRounds);
+  // the sample's own text (name, task, change note) in the reader's language
+  const sample = localizeSample({ test: sampleTest, round2: sampleRounds[1] }, lang);
   const [r1, r2] = metricsByRound;
 
   return (
@@ -229,13 +233,13 @@ export default async function Home() {
             <TapeStrip className="-top-2.5 left-1/2 -translate-x-1/2 -rotate-2" />
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-medium">{sampleTest.name}</p>
-                <p className="mt-0.5 text-sm text-muted">{t.task(sampleTest.task)}</p>
+                <p className="font-medium">{sample.test.name}</p>
+                <p className="mt-0.5 text-sm text-muted">{t.task(sample.test.task)}</p>
               </div>
               <SampleBadge />
             </div>
             <div className="mt-6">
-              <RoundCompare before={r1} after={r2} round={sampleRounds[1]} />
+              <RoundCompare before={r1} after={r2} round={sample.round2} />
             </div>
             <Link
               href="/d/demo?key=demo"
@@ -275,7 +279,7 @@ export default async function Home() {
               </div>
               <div className="reveal">
                 <Tape as="p" className="mb-3">{t.step3}</Tape>
-                <TaskBarDemo task={sampleTest.task} />
+                <TaskBarDemo task={sample.test.task} />
               </div>
             </div>
           </div>
