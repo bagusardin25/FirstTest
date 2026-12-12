@@ -1,7 +1,7 @@
 // Turns a session's raw events into a readable step list for the expandable
 // tester row. Pure, so it can be unit-tested with the detectors.
 import type { Lang } from "./i18n";
-import { RAGE_WINDOW_MS } from "./metrics";
+import { RAGE_WINDOW_MS, sessionEvents } from "./metrics";
 import type { Session, SessionAnalysis } from "./types";
 
 export type StepKind = "start" | "click" | "dead" | "rage" | "pause" | "nav" | "done" | "giveup";
@@ -49,7 +49,7 @@ const COPY: Record<Lang, typeof en> = {
 
 export function sessionSteps(session: Session, analysis: SessionAnalysis, lang: Lang = "en"): Step[] {
   const t = COPY[lang];
-  const events = [...session.events].sort((a, b) => a.t - b.t);
+  const events = [...sessionEvents(session)].sort((a, b) => a.t - b.t);
   const deadTimes = new Set(analysis.deadClicks.map((d) => d.t));
   const steps: Step[] = [];
 

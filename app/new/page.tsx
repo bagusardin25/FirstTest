@@ -19,6 +19,9 @@ const en = {
   snippetLabel: "1 · Paste before </body> in your prototype",
   snippetHint: "It does nothing for normal visitors — only for people who arrive through your tester link.",
   snippetSample: "StudyNook already has this line, so you can skip this step and send the link.",
+  nextStep: "Next: open your dashboard. Testers’ results show up there.",
+  cantEdit:
+    "Can’t edit that site (for example Wikipedia)? Then testers see no task bar and nothing is recorded. Use a site you built, or try StudyNook.",
   snippetWhat: "What is this, and where does it go?",
   snippetWhy:
     "This one line shows the task bar and records clicks on your prototype. Without it, testers see no task bar and nothing is recorded.",
@@ -34,19 +37,20 @@ const en = {
   tryLink: "Try the tester link yourself",
   title: "Create a test",
   intro: "One prototype, one task. You will get a script tag, a tester link and a private dashboard.",
-  noPrototype: "No prototype yet? Try the flow on StudyNook, our sample app that already has the FirstTest script.",
+  noPrototype:
+    "No prototype yet (the website or app you’re building)? Try the flow on StudyNook, our sample app that already has the FirstTest script.",
   fillExample: "Fill in an example",
   exampleFilled: "Example filled in: StudyNook.",
   example: { name: "StudyNook", task: "Book a study room for tomorrow at 3 pm." },
   name: "Prototype name",
   link: "Prototype link",
-  linkHint: "Where testers start. Any site where you can add a script tag.",
+  linkHint: "Where testers start. It must be a site you can edit: FirstTest needs one line in its HTML.",
   task: "The task",
   taskHint: "One action in plain words. Don’t name the button — see if they find it.",
   taskPlaceholder: "Book a study room for tomorrow at 3 pm.",
   success: "Success page (optional)",
   successHint:
-    "Text from the URL of your “done” page, e.g. /thanks for yoursite.com/thanks. Reaching it ends the task. Leave empty and testers press “I’m done”.",
+    "Text from the URL of your “done” page, e.g. /thanks for yoursite.com/thanks. Reaching it ends the task. Not sure? Leave it empty: testers press “I’m done” themselves.",
   builder: "Your name (shown to testers)",
   builderHint: "Testers help friends, not strangers.",
   creating: "Creating…",
@@ -74,6 +78,9 @@ const COPY: Record<Lang, typeof en> = {
     snippetLabel: "1 · Tempel sebelum </body> di prototipemu",
     snippetHint: "Tidak berpengaruh untuk pengunjung biasa — hanya untuk orang yang datang lewat link pengujimu.",
     snippetSample: "StudyNook sudah memasang baris ini, jadi langkah ini bisa dilewati. Langsung kirim linknya.",
+    nextStep: "Berikutnya: buka dashboard-mu. Hasil penguji muncul di sana.",
+    cantEdit:
+      "Tidak bisa mengubah situs itu (misalnya Wikipedia)? Penguji tidak akan melihat bar tugas dan tidak ada yang terekam. Pakai situs buatanmu sendiri, atau coba StudyNook.",
     snippetWhat: "Ini apa, dan ditempel di mana?",
     snippetWhy:
       "Satu baris ini yang memunculkan bar tugas dan merekam klik penguji di prototipemu. Tanpa ini, penguji tidak melihat bar tugas dan tidak ada yang terekam.",
@@ -89,19 +96,20 @@ const COPY: Record<Lang, typeof en> = {
     tryLink: "Coba link penguji sendiri",
     title: "Buat tes",
     intro: "Satu prototipe, satu tugas. Kamu akan mendapat tag script, link penguji, dan dashboard privat.",
-    noPrototype: "Belum punya prototipe? Coba alurnya di StudyNook, aplikasi contoh kami yang sudah terpasang script FirstTest.",
+    noPrototype:
+      "Belum punya prototipe (web atau aplikasi yang sedang kamu buat)? Coba alurnya di StudyNook, aplikasi contoh kami yang sudah terpasang script FirstTest.",
     fillExample: "Isi dengan contoh",
     exampleFilled: "Contoh sudah diisi: StudyNook.",
     example: { name: "StudyNook", task: "Pesan ruang belajar untuk besok jam 3 sore." },
     name: "Nama prototipe",
     link: "Link prototipe",
-    linkHint: "Tempat penguji mulai. Situs apa saja yang bisa kamu tambahi tag script.",
+    linkHint: "Tempat penguji mulai. Harus situs yang bisa kamu ubah: FirstTest butuh satu baris di HTML-nya.",
     task: "Tugasnya",
     taskHint: "Satu tindakan dengan kata-kata sederhana. Jangan sebut tombolnya — lihat apakah mereka menemukannya.",
     taskPlaceholder: "Pesan ruang belajar untuk besok jam 3 sore.",
     success: "Halaman sukses (opsional)",
     successHint:
-      "Potongan URL halaman “selesai”-mu, misalnya /thanks untuk situsmu.com/thanks. Sampai di sana = tugas selesai. Kosongkan kalau penguji menekan “Selesai” sendiri.",
+      "Potongan URL halaman “selesai”-mu, misalnya /thanks untuk situsmu.com/thanks. Sampai di sana = tugas selesai. Tidak yakin? Kosongkan saja: penguji menekan “Selesai” sendiri.",
     builder: "Namamu (ditampilkan ke penguji)",
     builderHint: "Penguji membantu teman, bukan orang asing.",
     creating: "Membuat…",
@@ -237,6 +245,13 @@ export default function NewTestPage() {
               <h1 className="mt-3 text-3xl font-semibold tracking-tight">{result.test.name}</h1>
               <p className="mt-2 text-ink-soft">{t.taskQuote(result.test.task)}</p>
               {USE_MOCK && <p className="mt-3 text-sm text-muted">{t.previewMode}</p>}
+              {/* the real end of the flow, above the fold: on phones the buttons below sat under the task bar */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <ButtonLink href={`${result.dashboardLink.replace(window.location.origin, "")}&created=1`} size="lg">
+                  {t.openDashboard} <ArrowRight className="size-4" aria-hidden />
+                </ButtonLink>
+                <p className="text-sm text-ink-soft">{t.nextStep}</p>
+              </div>
             </div>
             <Card className="grid gap-6 p-5 sm:p-6">
               <div className="grid gap-2">
@@ -245,6 +260,12 @@ export default function NewTestPage() {
                   value={result.snippet}
                   hint={isSampleApp(result.test.prototypeUrl) ? t.snippetSample : t.snippetHint}
                 />
+                {!isSampleApp(result.test.prototypeUrl) && (
+                  <p className="flex gap-2 rounded-lg bg-pause-soft px-3 py-2 text-sm text-ink-soft">
+                    <CircleAlert className="mt-0.5 size-4 shrink-0 text-pause" aria-hidden />
+                    <span>{t.cantEdit}</span>
+                  </p>
+                )}
                 <details className="text-sm text-ink-soft">
                   <summary className="w-fit cursor-pointer font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
                     {t.snippetWhat}

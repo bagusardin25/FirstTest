@@ -113,14 +113,24 @@ export function sessionDuration(s: Session): number {
   return lastT;
 }
 
+/**
+ * A session's events as the detectors should read them. Sessions recorded as missed_goal
+ * before 13 Dec 2026 ended with a "giveup" event although the tester pressed "I'm done".
+ */
+export function sessionEvents(s: Session): TestEvent[] {
+  if (s.outcome !== "missed_goal") return s.events;
+  return s.events.map((e) => (e.type === "giveup" ? { ...e, type: "done" } : e));
+}
+
 export function analyzeSession(s: Session): SessionAnalysis {
+  const events = sessionEvents(s);
   return {
     sessionId: s.id,
     durationMs: sessionDuration(s),
-    clicks: s.events.filter((e) => e.type === "click").length,
-    rageClicks: detectRageClicks(s.events),
-    deadClicks: detectDeadClicks(s.events),
-    hesitations: detectHesitations(s.events),
+    clicks: events.filter((e) => e.type === "click").length,
+    rageClicks: detectRageClicks(events),
+    deadClicks: detectDeadClicks(events),
+    hesitations: detectHesitations(events),
   };
 }
 
@@ -172,6 +182,17 @@ const SILENT_AFTER_MS = 2 * 60 * 1000;
 export function silentSessions(round: Session[], now: number): number {
   if (round.some((s) => s.events.length > 0)) return 0;
   return round.filter((s) => s.outcome !== "in_progress" || now - Date.parse(s.startedAt) > SILENT_AFTER_MS).length;
+}
+
+/**
+ * What a round is compared with: the latest earlier round that had testers.
+ * A round nobody tested (e.g. one started and replaced the same day) is skipped, so
+ * Round 7 is compared with Round 5, not with an empty Round 6 ("0/0 → 2/3").
+ */
+export function previousWithTesters(metrics: RoundMetrics[], round: number): RoundMetrics | undefined {
+  return metrics
+    .filter((m) => m.roundNumber < round && m.testers > 0)
+    .sort((a, b) => b.roundNumber - a.roundNumber)[0];
 }
 
 /** The page a URL belongs to: query strings dropped (one page, many dates/ids), hash routes (#/…) kept. */

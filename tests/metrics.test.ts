@@ -6,6 +6,7 @@ import {
   detectRageClicks,
   median,
   pagePath,
+  previousWithTesters,
   silentSessions,
   stuckPoints,
 } from "@/lib/metrics";
@@ -223,5 +224,36 @@ describe("clicks inside a rich-text editor", () => {
     const burst = [click(1000, editor), click(1200, editor), click(1400, editor)];
     expect(detectRageClicks(burst)).toHaveLength(0);
     expect(detectDeadClicks(burst)).toHaveLength(0);
+  });
+});
+
+describe("a missed_goal session saved before the fix (ended with a giveup event)", () => {
+  const legacy: Session = {
+    id: "old",
+    testId: "t",
+    roundNumber: 7,
+    device: "mobile",
+    startedAt: "2026-12-12T19:07:55Z",
+    outcome: "missed_goal",
+    events: [
+      { t: 0, type: "start", url: "/new" },
+      { ...click(260100, btn, true), url: "/new" },
+      { t: 318600, type: "giveup", url: "/new" },
+    ],
+  };
+  it("reads its last step as “I’m done”, not as giving up", () => {
+    const a = analyzeSession(legacy);
+    expect(sessionSteps(legacy, a).at(-1)).toMatchObject({ kind: "done", text: "Pressed “I’m done” before the success page" });
+    // the wait on the finish line before pressing "I'm done" is not a hesitation
+    expect(a.hesitations.map((h) => h.nextLabel)).not.toContain("gave up");
+  });
+});
+
+describe("which round a round is compared with", () => {
+  const m = (roundNumber: number, testers: number) => ({ ...buildDetail([], []).metricsByRound[0], roundNumber, testers }) as never;
+  it("skips a round nobody tested", () => {
+    const rounds = [m(5, 4), m(6, 0), m(7, 3)];
+    expect(previousWithTesters(rounds, 7)?.roundNumber).toBe(5);
+    expect(previousWithTesters(rounds, 5)).toBeUndefined();
   });
 });

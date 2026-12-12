@@ -29,6 +29,22 @@ describe("iteration log export", () => {
     expect(last).not.toContain("0/0");
     expect(last).toContain("**What we changed:** Bigger slots.");
   });
+  it("compares with the last round that had testers, skipping an empty one in between", () => {
+    // Round 2 got nobody; Round 3 reuses Round 2's sessions as its own
+    const rounds = [
+      sampleRounds[0],
+      { number: 2, startedAt: "2026-12-10T08:30:00.000Z", changeNote: "Tabs." },
+      { number: 3, startedAt: "2026-12-11T08:30:00.000Z", changeNote: "Bigger slots." },
+    ];
+    const sessions = sampleSessions.map((s) => (s.roundNumber === 2 ? { ...s, roundNumber: 3 } : s));
+    const md = iterationMarkdown({ test: sampleTest, rounds, sessions, ...buildDetail(sessions, rounds) });
+    expect(md).not.toContain("### Round 1 → Round 2");
+    expect(md).toContain("### Round 1 → Round 3");
+    expect(md).not.toContain("0/0");
+    expect(md).toContain("| Finished the task | 2/5 (40%) | 5/5 (100%) | +60 pts |");
+    expect(md).toContain("**What we changed before Round 2:** Tabs.");
+    expect(md).toContain("**What we changed before Round 3:** Bigger slots.");
+  });
 });
 
 describe("iteration log export in Bahasa Indonesia", () => {
