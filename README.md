@@ -19,7 +19,8 @@ FirstTest lets five friends try one task on your real prototype and shows where 
   <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/Postgres-Neon-00a37a?logo=postgresql&logoColor=white" alt="Postgres on Neon">
   <img src="https://img.shields.io/badge/deployed-Vercel-1a1a17?logo=vercel&logoColor=white" alt="Deployed on Vercel">
-  <img src="https://img.shields.io/badge/unit%20tests-62%20passing-15803d" alt="62 unit tests passing">
+  <a href="https://github.com/bagusardin25/FirstTest/actions/workflows/ci.yml"><img src="https://github.com/bagusardin25/FirstTest/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/badge/unit%20tests-66%20passing-15803d" alt="66 unit tests passing">
   <img src="https://img.shields.io/badge/license-MIT-1a1a17" alt="MIT license">
 </p>
 
@@ -113,7 +114,7 @@ No account needed. Everything below runs on the live app.
 7. The example points at StudyNook, which already loads the script, so you can skip step 1 of the card. Press **Try the tester link yourself**, do the task, then **Open dashboard**: your run is in Round 1 of your own test.
 8. Back on the [sample dashboard](https://firsttest-omega-ten.vercel.app/d/demo?key=demo), open **Iteration log** and press **Copy Markdown**: that's the "What we learned" section for a README or Devpost.
 
-From source: `pnpm install && pnpm verify` (lint, typecheck, 62 unit tests, snippet bundle, production build).
+From source: `pnpm install && pnpm verify` (lint, typecheck, 66 unit tests, snippet bundle, production build).
 
 ---
 
@@ -258,7 +259,7 @@ We also pointed [TestSprite](https://www.testsprite.com/), a third-party AI test
 | `app/api/**`, `lib/server/` | 9 REST endpoints, input validation (including round changes), CORS helpers, and a plain-SQL Neon Postgres store. |
 | `app/`, `components/lang.tsx`, `proxy.ts` | Pages (landing, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`, StudyNook `/demo-app`) and the English/Indonesian switch (`?lang=id`, cookie, browser language). |
 | `mocks/sample-test.ts` | The labelled 10-session fixture behind the sample story. |
-| `tests/` | 62 Vitest unit tests in 7 suites (`metrics`, `validate`, `url`, `sample-view`, `report`, `recorder`, `sample-i18n`). |
+| `tests/` | 66 Vitest unit tests in 7 suites (`metrics`, `validate`, `url`, `sample-view`, `report`, `recorder`, `sample-i18n`). |
 | `examples/plain-html/` | A standalone HTML prototype used to check the snippet across origins. |
 
 ---
@@ -286,8 +287,16 @@ pnpm dev                     # http://localhost:3000
 ### Verify everything
 
 ```bash
-pnpm verify                  # eslint + tsc --noEmit + 62 Vitest tests + snippet build + next build
+pnpm verify                  # eslint + typecheck (next typegen + tsc) + 66 Vitest tests + snippet build + next build
 ```
+
+GitHub Actions runs the same checks:
+
+| Workflow | When | What |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | every push to `main` and every pull request | lint, typecheck, unit tests and the production build, in mock mode (no database, no secrets) |
+| [`vercel-preview.yml`](.github/workflows/vercel-preview.yml) | every pull request | `vercel build`, then deploys that build as a **preview** (never production) and smoke-tests it. Needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` secrets; without them it says so and passes |
+| [`live-smoke.yml`](.github/workflows/live-smoke.yml) | every 6 hours, or by hand | GET-only check that the live app, the snippet and the sample answer, and that a wrong dashboard key is refused |
 
 ---
 
