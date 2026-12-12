@@ -18,6 +18,14 @@ const en = {
   previewMode: "Preview mode: this test is stored in your browser only until the backend is connected.",
   snippetLabel: "1 · Paste before </body> in your prototype",
   snippetHint: "It does nothing for normal visitors — only for people who arrive through your tester link.",
+  snippetWhat: "What is this, and where does it go?",
+  snippetWhy:
+    "This one line shows the task bar and records clicks on your prototype. Without it, testers see no task bar and nothing is recorded.",
+  snippetWhere: [
+    "Plain HTML site: open index.html, paste it on the line just above </body>, then publish again.",
+    "Next.js, React or Vite: put it at the end of <body> in your root layout or index.html.",
+    "Built with a no-code tool? Look for a “custom code” or “footer code” setting.",
+  ],
   linkLabel: "2 · Send this link to five people",
   dashboardLabel: "3 · Your private dashboard",
   dashboardHint: "Bookmark it. Anyone with this link can see your results; there is no login.",
@@ -44,6 +52,7 @@ const en = {
   previewLabel: "Live preview",
   testersSee: "What testers will see",
   yourPrototype: "your prototype",
+  previewNote: "Example only. Testers see the real bar at the bottom of your prototype.",
   err: {
     name: "Give your prototype a short name.",
     url: "Enter a link like brewlist.vercel.app",
@@ -62,6 +71,14 @@ const COPY: Record<Lang, typeof en> = {
     previewMode: "Mode pratinjau: tes ini hanya tersimpan di browsermu sampai backend tersambung.",
     snippetLabel: "1 · Tempel sebelum </body> di prototipemu",
     snippetHint: "Tidak berpengaruh untuk pengunjung biasa — hanya untuk orang yang datang lewat link pengujimu.",
+    snippetWhat: "Ini apa, dan ditempel di mana?",
+    snippetWhy:
+      "Satu baris ini yang memunculkan bar tugas dan merekam klik penguji di prototipemu. Tanpa ini, penguji tidak melihat bar tugas dan tidak ada yang terekam.",
+    snippetWhere: [
+      "Website HTML biasa: buka index.html, tempel di baris tepat di atas </body>, lalu publish ulang.",
+      "Next.js, React, atau Vite: taruh di akhir <body> di root layout atau index.html.",
+      "Pakai tool no-code? Cari pengaturan “custom code” atau “footer code”.",
+    ],
     linkLabel: "2 · Kirim link ini ke lima orang",
     dashboardLabel: "3 · Dashboard privatmu",
     dashboardHint: "Simpan sebagai bookmark. Siapa pun yang punya link ini bisa melihat hasilmu; tidak ada login.",
@@ -88,6 +105,7 @@ const COPY: Record<Lang, typeof en> = {
     previewLabel: "Pratinjau langsung",
     testersSee: "Yang akan dilihat penguji",
     yourPrototype: "prototipemu",
+    previewNote: "Hanya contoh. Penguji melihat bar aslinya di bagian bawah prototipemu.",
     err: {
       name: "Beri prototipemu nama singkat.",
       url: "Masukkan link seperti brewlist.vercel.app",
@@ -200,17 +218,30 @@ export default function NewTestPage() {
               {USE_MOCK && <p className="mt-3 text-sm text-muted">{t.previewMode}</p>}
             </div>
             <Card className="grid gap-6 p-5 sm:p-6">
-              <CopyField label={t.snippetLabel} value={result.snippet} hint={t.snippetHint} />
+              <div className="grid gap-2">
+                <CopyField label={t.snippetLabel} value={result.snippet} hint={t.snippetHint} />
+                <details className="text-sm text-ink-soft">
+                  <summary className="w-fit cursor-pointer font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                    {t.snippetWhat}
+                  </summary>
+                  <p className="mt-2">{t.snippetWhy}</p>
+                  <ul className="mt-1.5 grid list-disc gap-1 pl-5">
+                    {t.snippetWhere.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
               <CopyField label={t.linkLabel} value={result.testerLink} />
               <CopyField
                 label={t.dashboardLabel}
                 value={result.dashboardLink}
-                openHref={result.dashboardLink.replace(window.location.origin, "")}
+                openHref={`${result.dashboardLink.replace(window.location.origin, "")}&created=1`}
                 hint={t.dashboardHint}
               />
             </Card>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href={result.dashboardLink.replace(window.location.origin, "")} size="lg">
+              <ButtonLink href={`${result.dashboardLink.replace(window.location.origin, "")}&created=1`} size="lg">
                 {t.openDashboard} <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
               <ButtonLink href={result.testerLink.replace(window.location.origin, "")} size="lg" variant="secondary">
@@ -306,21 +337,32 @@ export default function NewTestPage() {
             </section>
             <aside className="lg:pt-24" aria-label={t.previewLabel}>
               <Tape as="p" className="mb-3">{t.testersSee}</Tape>
-              <div className="rounded-xl border border-dashed border-line-strong/60 bg-surface p-4">
-                <div className="mb-4 grid gap-2" aria-hidden>
-                  <div className="h-3 w-1/3 rounded bg-line" />
-                  <div className="h-24 rounded-lg bg-canvas" />
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="h-14 rounded-lg bg-canvas" />
-                    <div className="h-14 rounded-lg bg-canvas" />
-                    <div className="h-14 rounded-lg bg-canvas" />
-                  </div>
-                  <p className="pt-1 text-center font-mono text-[11px] text-muted">
+              <div className="overflow-hidden rounded-xl border border-dashed border-line-strong/60 bg-surface">
+                {/* a small browser window, so the bar reads as "on your prototype", not as part of this page */}
+                <div className="flex items-center gap-2 border-b border-line bg-canvas px-3 py-2" aria-hidden>
+                  <span className="flex gap-1">
+                    <span className="size-2 rounded-full bg-line-strong/50" />
+                    <span className="size-2 rounded-full bg-line-strong/50" />
+                    <span className="size-2 rounded-full bg-line-strong/50" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
                     {values.prototypeUrl ? values.prototypeUrl.replace(/^https?:\/\//, "") : t.yourPrototype}
-                  </p>
+                  </span>
                 </div>
-                <TaskBarPreview task={values.task} />
+                <div className="p-4">
+                  <div className="mb-4 grid gap-2" aria-hidden>
+                    <div className="h-3 w-1/3 rounded bg-line" />
+                    <div className="h-24 rounded-lg bg-canvas" />
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="h-14 rounded-lg bg-canvas" />
+                      <div className="h-14 rounded-lg bg-canvas" />
+                      <div className="h-14 rounded-lg bg-canvas" />
+                    </div>
+                  </div>
+                  <TaskBarPreview task={values.task} className="pointer-events-none select-none" />
+                </div>
               </div>
+              <p className="mt-2 text-sm text-muted">{t.previewNote}</p>
             </aside>
           </div>
         )}
