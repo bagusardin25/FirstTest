@@ -5,6 +5,7 @@ import { sampleDetail } from "../sample-view";
 import type { CreateTestInput, Outcome, PublicTest, Round, Session, Test, TestDetail, TestEvent } from "../types";
 import { SAMPLE_OWNER_KEY, SAMPLE_TEST_ID, sampleRounds, sampleSessions, sampleTest } from "@/mocks/sample-test";
 import { sql } from "./db";
+import { parseNewRound } from "./validate";
 
 export class HttpError extends Error {
   constructor(
@@ -133,17 +134,24 @@ export async function getDetail(id: string, key: string, you?: string): Promise<
   return { test: toTest(row), rounds: rs, sessions: ss, ...buildDetail(ss, rs) };
 }
 
-export async function addRound(id: string, key: string, changeNote: string): Promise<Round> {
+/** body: { changeNote, task? } — see parseNewRound */
+export async function addRound(id: string, key: string, body: unknown): Promise<Round> {
   const row = await loadOwned(id, key);
   if (row.is_sample) throw new HttpError(403, "The sample test is read-only. Create your own test to run rounds.");
-  const note = changeNote.trim().slice(0, 500);
-  if (note.length < 10) throw new HttpError(400, "Describe what you changed (at least 10 characters).");
+  const r = parseNewRound(body, {
+    task: row.task as string,
+    successUrlContains: (row.success_url_contains as string | null) ?? undefined,
+  });
   const next = (row.current_round as number) + 1;
   const db = sql();
-  const res = await db.transaction([
-    db`insert into rounds (test_id, number, change_note) values (${id}, ${next}, ${note}) returning *`,
+  const queries = [
+    db`insert into rounds (test_id, number, change_note) values (${id}, ${next}, ${r.changeNote}) returning *`,
     db`update tests set current_round = ${next} where id = ${id}`,
-  ]);
+  ];
+  if (r.task) queries.push(db`update tests set task = ${r.task} where id = ${id}`);
+  if (r.successUrlContains !== undefined)
+    queries.push(db`update tests set success_url_contains = ${r.successUrlContains} where id = ${id}`);
+  const res = await db.transaction(queries);
   return toRound((res[0] as Row[])[0]);
 }
 

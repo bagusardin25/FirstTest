@@ -27,6 +27,54 @@ export function parseCreateTest(body: unknown): CreateTestInput {
 }
 
 const EVENT_TYPES: TestEventType[] = ["start", "click", "nav", "done", "giveup"];
+const quoted = (v?: string) => (v ? `“${v}”` : "(none)");
+export const taskChange = (from: string, to: string) => `Task wording changed from ${quoted(from)} to ${quoted(to)}.`;
+export const successChange = (from?: string, to?: string) =>
+  `Success page changed from ${quoted(from)} to ${quoted(to)}.`;
+
+/**
+ * A round's change note plus plain sentences about edits to the test itself, so
+ * the iteration log shows why the task or the success rule differs from earlier rounds.
+ */
+export function noteWithChanges(note: string, changes: string[]): string {
+  const base0 = note.trim();
+  if (!changes.length) return base0.slice(0, 500);
+  const extra = ` ${changes.join(" ")}`;
+  const base = base0.slice(0, Math.max(0, 499 - extra.length)).trimEnd(); // 1 spare for the period
+  return ((/[.!?…]$/.test(base) ? base : `${base}.`) + extra).slice(0, 500);
+}
+
+export interface NewRound {
+  changeNote: string;
+  task?: string;
+  /** null clears it (testers press "I'm done" themselves) */
+  successUrlContains?: string | null;
+}
+
+/** POST /api/tests/:id/rounds body: { changeNote, task?, successUrlContains? }. Values equal to the current ones are ignored. */
+export function parseNewRound(body: unknown, current: { task: string; successUrlContains?: string }): NewRound {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const note = str(b.changeNote, 500);
+  if (note.length < 10) throw new BadRequest("Describe what you changed (at least 10 characters).");
+  const out: NewRound = { changeNote: note };
+  const changes: string[] = [];
+  const task = str(b.task, 200);
+  if (task && task !== current.task) {
+    if (task.length < 8 || task.length > 160) throw new BadRequest("The task should be one sentence, 8–160 characters.");
+    out.task = task;
+    changes.push(taskChange(current.task, task));
+  }
+  if (typeof b.successUrlContains === "string") {
+    const success = str(b.successUrlContains, 200);
+    if (success !== (current.successUrlContains ?? "")) {
+      out.successUrlContains = success || null;
+      changes.push(successChange(current.successUrlContains, success || undefined));
+    }
+  }
+  out.changeNote = noteWithChanges(note, changes);
+  return out;
+}
+
 const MAX_T = 3 * 60 * 60 * 1000;
 
 export function parseEvents(body: unknown): TestEvent[] {
