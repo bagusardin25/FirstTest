@@ -2,6 +2,8 @@
 
 Production: https://firsttest-omega-ten.vercel.app (Vercel, Neon Postgres free plan). Run by the AI coding assistant; test data removed afterwards (`pnpm db:reset-sample`).
 
+> **Snapshot from 12 Dec.** Two things changed since: the unit tests grew from 20 to 66, and visitor runs on the sample are now listed in their own card, so the sample's Round 2 stays 5/5 (here it showed 6/6).
+
 ## `pnpm verify`
 lint ✓ · typecheck ✓ · 20/20 unit tests ✓ (`tests/metrics.test.ts`, `tests/validate.test.ts`) · `next build` ✓ (9 API routes).
 
