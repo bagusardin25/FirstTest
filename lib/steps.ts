@@ -19,6 +19,7 @@ const en = {
   start: "Started on",
   nav: "Opened",
   done: "Finished the task",
+  saidDone: "Pressed “I’m done” before the success page",
   giveup: "Gave up",
   rage: (label: string, n: number) => `Clicked ${label} ${n}× in a row`,
   click: (label: string) => `Clicked ${label}`,
@@ -34,6 +35,7 @@ const COPY: Record<Lang, typeof en> = {
     start: "Mulai di",
     nav: "Membuka",
     done: "Menyelesaikan tugas",
+    saidDone: "Menekan “Selesai” sebelum halaman sukses",
     giveup: "Menyerah",
     rage: (label, n) => `Klik ${label} ${n}× berturut-turut`,
     click: (label) => `Klik ${label}`,
@@ -65,7 +67,8 @@ export function sessionSteps(session: Session, analysis: SessionAnalysis, lang: 
     if (swallowed.has(e.t)) continue;
     if (e.type === "start") steps.push({ t: e.t, kind: "start", text: t.start, detail: e.url });
     else if (e.type === "nav") steps.push({ t: e.t, kind: "nav", text: t.nav, detail: e.url });
-    else if (e.type === "done") steps.push({ t: e.t, kind: "done", text: t.done, detail: e.url });
+    else if (e.type === "done")
+      steps.push({ t: e.t, kind: "done", text: session.outcome === "missed_goal" ? t.saidDone : t.done, detail: e.url });
     else if (e.type === "giveup") steps.push({ t: e.t, kind: "giveup", text: t.giveup, detail: e.url });
     else if (e.type === "click") {
       const rage = rageAt.get(e.t);

@@ -51,6 +51,9 @@ describe("parseEnd", () => {
     expect(parseEnd({ outcome: "success", easeScore: 4, comment: " ok " })).toEqual({ outcome: "success", easeScore: 4, comment: "ok" });
     expect(parseEnd({ outcome: "hacked", easeScore: 9 })).toEqual({ outcome: undefined, easeScore: undefined, comment: undefined });
   });
+  it("accepts “I’m done” before the success page as its own outcome", () => {
+    expect(parseEnd({ outcome: "missed_goal" }).outcome).toBe("missed_goal");
+  });
 });
 
 describe("parseNewRound", () => {

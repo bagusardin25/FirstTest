@@ -106,7 +106,7 @@ export function parseEvents(body: unknown): TestEvent[] {
   });
 }
 
-const OUTCOMES: Outcome[] = ["success", "gave_up", "abandoned"];
+const OUTCOMES: Outcome[] = ["success", "missed_goal", "gave_up", "abandoned"];
 
 export function parseEnd(body: unknown): {
   outcome?: Outcome;

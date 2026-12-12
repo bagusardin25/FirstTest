@@ -4,13 +4,20 @@
 // Records clicks, page changes and timing only. Never reads keystrokes or the
 // value of any input. Only active for a tester session (?ft=<sessionId>), which
 // is kept in sessionStorage so it survives page loads inside the prototype.
-// The tester link also passes the tester's language (&ftl=en|id) for the task bar.
+// The tester link also passes the tester's language (&ftl=en|id) for the task bar,
+// and the test id (&ftt=) for pages that host any test, like the StudyNook sample.
 
 import { isLang, type Lang } from "./i18n";
 import type { EventTarget as FtTarget, TestEvent } from "./types";
 
 /** Put this attribute on FirstTest's own UI so clicks and DOM changes there are ignored. */
 export const UI_ATTR = "data-firsttest-ui";
+
+/**
+ * data-firsttest="*": a shared sample prototype (StudyNook) that hosts any test.
+ * The session's test then comes from the tester link (&ftt=<testId>), not from the page.
+ */
+export const ANY_TEST = "*";
 
 const KEY = "firsttest.rec.v1";
 const ENDED_KEY = "firsttest.ended.v1";
@@ -23,7 +30,7 @@ const INTERACTIVE =
   'a[href],button,input,select,textarea,label,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=radio],[role=menuitem],[role=option],[onclick],[tabindex]:not([tabindex="-1"])';
 const LANDMARKS = new Set(["main", "header", "nav", "footer", "aside", "form", "dialog"]);
 
-export type Finish = "success" | "gave_up";
+export type Finish = "success" | "missed_goal" | "gave_up";
 
 export interface RecState {
   sessionId: string;
@@ -37,6 +44,8 @@ export interface RecState {
   lastUrl: string;
   /** the tester's language for the task bar (?ftl=); sessions stored before it existed read as "en" */
   lang?: Lang;
+  /** started on a page that hosts any test (data-firsttest="*"); only such pages resume it */
+  anyTest?: boolean;
 }
 
 type Send = (sessionId: string, events: TestEvent[]) => Promise<unknown>;
@@ -80,12 +89,26 @@ export function sessionLang(): Lang {
 }
 
 // ── helpers ────────────────────────────────────────────────────
-/** pathname + search, without our own ?ft= and ?ftl= parameters */
+/** pathname + search, without our own ?ft=, ?ftl= and ?ftt= parameters */
 export function cleanUrl(href = window.location.href): string {
   const u = new URL(href, window.location.origin);
   u.searchParams.delete("ft");
   u.searchParams.delete("ftl");
+  u.searchParams.delete("ftt");
   return u.pathname + u.search;
+}
+
+/** Is this page the test's success page? Always false when the test has none. */
+export function onSuccessPage(successUrlContains?: string): boolean {
+  return !!successUrlContains && cleanUrl().includes(successUrlContains);
+}
+
+/**
+ * What pressing "I'm done" means. With a success page set, saying "done" anywhere
+ * else is not a finished task: the tester thought they were done ("missed_goal").
+ */
+export function doneOutcome(successUrlContains?: string): Finish {
+  return !successUrlContains || onSuccessPage(successUrlContains) ? "success" : "missed_goal";
 }
 
 function endedIds(): string[] {
@@ -169,25 +192,31 @@ const now = () => (state ? Date.now() - state.startedAt : 0);
 /**
  * Start a session when the page was opened with ?ft=<sessionId>, or resume the
  * one already running in this tab. Returns true when recording should run.
+ * testId is the page's own test, or ANY_TEST for a page that hosts any test.
  */
 export function init(testId: string): boolean {
   load();
   const params = new URL(window.location.href).searchParams;
   const ft = params.get("ft");
-  if (ft && state?.sessionId !== ft && !endedIds().includes(ft)) {
+  const any = testId === ANY_TEST;
+  // a shared page learns the test from the tester link; without it there is nothing to record
+  const owner = any ? params.get("ftt") : testId;
+  if (ft && owner && state?.sessionId !== ft && !endedIds().includes(ft)) {
     const url = cleanUrl();
     const ftl = params.get("ftl");
     set({
       sessionId: ft,
-      testId,
+      testId: owner,
       startedAt: Date.now(),
       events: [{ t: 0, type: "start", url }],
       sent: 0,
       lastUrl: url,
       lang: isLang(ftl) ? ftl : "en",
+      ...(any ? { anyTest: true } : {}),
     });
   }
-  return !!state && state.testId === testId;
+  if (!state) return false;
+  return any ? !!state.anyTest : state.testId === testId;
 }
 
 let lastMutationAt = 0;

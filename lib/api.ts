@@ -3,6 +3,7 @@
 // localStorage so the create → dashboard flow works without a backend.
 
 import { sampleDetail } from "./sample-view";
+import type { Lang } from "./i18n";
 import { buildDetail } from "./metrics";
 import { iterationMarkdown } from "./report";
 import { parseNewRound } from "./server/validate";
@@ -24,6 +25,7 @@ import {
   sampleSessions,
   sampleTest,
 } from "@/mocks/sample-test";
+import { localizeSample } from "@/mocks/sample-i18n";
 
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
@@ -210,14 +212,15 @@ export async function getReport(id: string, key: string): Promise<string> {
   return iterationMarkdown(await getTest(id, key));
 }
 
-/** GET /api/public/tests/:id */
-export async function getPublicTest(id: string): Promise<PublicTest> {
-  if (!USE_MOCK) return http(`/api/public/tests/${id}`);
+/** GET /api/public/tests/:id?lang= (lang only changes the sample test's text) */
+export async function getPublicTest(id: string, lang: Lang = "en"): Promise<PublicTest> {
+  if (!USE_MOCK) return http(`/api/public/tests/${id}?lang=${lang}`);
   await wait(300);
   const s = getStored(id);
   if (!s) throw new ApiError("Test not found", 404);
   const { name, builderName, task, prototypeUrl, successUrlContains, isSample } = s.test;
-  return { id, name, builderName, task, prototypeUrl, successUrlContains, isSample };
+  const test = { id, name, builderName, task, prototypeUrl, successUrlContains, isSample };
+  return isSample ? localizeSample(test, lang) : test;
 }
 
 /** POST /api/sessions */

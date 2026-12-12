@@ -149,6 +149,7 @@ export function roundMetrics(
     testers: own.length,
     finished: finished.length,
     gaveUp: own.filter((s) => s.outcome === "gave_up").length,
+    missedGoal: own.filter((s) => s.outcome === "missed_goal").length,
     successRate: own.length ? finished.length / own.length : 0,
     medianTimeMs: median(finished.map((s) => byId.get(s.id)?.durationMs ?? sessionDuration(s))),
     rageClicksPerTester: round1(sum((a) => a.rageClicks.length) / n),
@@ -211,10 +212,11 @@ export function stuckPoints(sessions: Session[], analyses: SessionAnalysis[]): S
       // a pause that ends in "give up" is already counted by the gave_up entry
       .filter((h) => h.nextLabel !== "gave up")
       .forEach((h) => add(s, "hesitation", h.nextLabel, `pause:${h.nextLabel}`, h.url, h.end - h.start));
-    if (s.outcome === "gave_up") {
-      const lastUrl = s.events.length ? s.events[s.events.length - 1].url : "/";
-      add(s, "gave_up", "Gave up", `gaveup:${lastUrl}`, lastUrl);
-    }
+    // where the session ended, grouped by page like everything else
+    const lastPage = pagePath(s.events.length ? s.events[s.events.length - 1].url : "/");
+    if (s.outcome === "gave_up") add(s, "gave_up", "Gave up", `gaveup:${lastPage}`, lastPage);
+    // "I'm done" pressed before the success page: where they thought the task ended
+    if (s.outcome === "missed_goal") add(s, "missed_goal", "Said done", `saiddone:${lastPage}`, lastPage);
   }
 
   return [...acc.values()]
@@ -247,6 +249,10 @@ const fixEn = {
   quitTitle: `Unblock the page where people quit`,
   quitEvidence: (who: string, url: string) => `${who} gave up while on ${url}.`,
   quitSuggestion: `Read their comments and look at their last clicks on that page. Remove or explain the step that stops them.`,
+  missedTitle: `Show where the task really ends`,
+  missedEvidence: (who: string, url: string) =>
+    `${who} pressed “I’m done” on ${url} without reaching your success page.`,
+  missedSuggestion: `They thought they had finished. Make the last step obvious and confirm it clearly, or check that the success page text matches your real “done” page.`,
 };
 const FIX_COPY: Record<Lang, typeof fixEn> = {
   en: fixEn,
@@ -268,6 +274,9 @@ const FIX_COPY: Record<Lang, typeof fixEn> = {
     quitTitle: `Atasi hambatan di halaman tempat orang menyerah`,
     quitEvidence: (who, url) => `${who} menyerah saat berada di ${url}.`,
     quitSuggestion: `Baca komentar mereka dan lihat klik terakhir mereka di halaman itu. Hapus atau jelaskan langkah yang membuat mereka berhenti.`,
+    missedTitle: `Perjelas di mana tugasnya benar-benar selesai`,
+    missedEvidence: (who, url) => `${who} menekan “Selesai” di ${url} tanpa sampai ke halaman suksesmu.`,
+    missedSuggestion: `Mereka mengira sudah selesai. Buat langkah terakhir terlihat jelas dan beri konfirmasi yang tegas, atau cek apakah teks halaman sukses cocok dengan halaman “selesai” yang sebenarnya.`,
   },
 };
 
@@ -315,6 +324,13 @@ export function heuristicFixes(
         title: t.quitTitle,
         evidence: t.quitEvidence(who, p.url),
         suggestion: t.quitSuggestion,
+        source: "heuristic",
+      });
+    } else if (p.kind === "missed_goal") {
+      fixes.push({
+        title: t.missedTitle,
+        evidence: t.missedEvidence(who, p.url),
+        suggestion: t.missedSuggestion,
         source: "heuristic",
       });
     }
