@@ -8,10 +8,10 @@ import { ANY_TEST } from "@/lib/recorder";
 import { SAMPLE_TEST_ID } from "@/mocks/sample-test";
 import { STUDYNOOK } from "./copy";
 
-export const metadata: Metadata = {
-  title: { absolute: "StudyNook — sample prototype" },
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const title = (await getLang()) === "id" ? "StudyNook — prototipe contoh" : "StudyNook — sample prototype";
+  return { title: { absolute: title }, robots: { index: false } };
+}
 
 // The builder's prototype in the demo. It has its own look on purpose: this is
 // "someone else's app" with FirstTest embedded, like the one-line snippet would.

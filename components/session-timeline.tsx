@@ -193,6 +193,12 @@ export function SessionRow({
   const navs = session.events.filter((e) => e.type === "nav");
   const deadSet = new Set(analysis.deadClicks.map((d) => d.t));
   const [open, setOpen] = useState(false);
+  // the step list is in the page only while open or closing, so a closed row adds no gap
+  const [mounted, setMounted] = useState(false);
+  const toggle = () => {
+    if (!open) setMounted(true);
+    setOpen((o) => !o);
+  };
   const panelId = useId();
   const summary = t.summary(session.testerName, session.outcome, fmtDuration(dur), analysis);
 
@@ -200,7 +206,7 @@ export function SessionRow({
     <li className="grid gap-2 py-3 sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-5">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-expanded={open}
         aria-controls={panelId}
         className="-mx-1.5 flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors duration-150 hover:bg-ink/5"
@@ -223,10 +229,10 @@ export function SessionRow({
         <span className="ml-auto font-mono text-xs text-muted tabular sm:hidden">{fmtDuration(dur)}</span>
         <span className="sr-only">{open ? t.hideSteps : t.showSteps}</span>
       </button>
-      <div className="flex cursor-pointer items-center gap-3" onClick={() => setOpen((o) => !o)}>
+      <div className="flex cursor-pointer items-center gap-3" onClick={toggle}>
         <div className="relative h-7 flex-1" role="img" aria-label={summary}>
           {/* track */}
-          <div className="absolute top-1/2 left-0 h-px -translate-y-1/2 bg-line-strong/50" style={{ width: pct(dur, scale) }} />
+          <div className="bar-grow absolute top-1/2 left-0 h-px -translate-y-1/2 bg-line-strong/50" style={{ width: pct(dur, scale) }} />
           {/* pauses */}
           {analysis.hesitations.map((h) => (
             <div
@@ -300,8 +306,21 @@ export function SessionRow({
         </div>
         <span className="hidden w-14 text-right font-mono text-xs text-muted tabular sm:block">{fmtDuration(dur)}</span>
       </div>
-      {open && (
-        <ol id={panelId} className="rise-in grid gap-1.5 rounded-lg bg-canvas px-3 py-3 sm:col-span-2 sm:ml-[13rem] sm:px-4" aria-label={t.stepsFor(session.testerName)}>
+      {/* height animates via grid rows: 0fr → 1fr on open (@starting-style), 1fr → 0fr on close, then it unmounts */}
+      {mounted && (
+      <div
+        id={panelId}
+        className={cn(
+          "grid transition-[grid-template-rows] duration-200 ease-out starting:grid-rows-[0fr] sm:col-span-2",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
+        inert={!open}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && !open) setMounted(false);
+        }}
+      >
+        <div className="min-h-0 overflow-hidden">
+        <ol className="grid gap-1.5 rounded-lg bg-canvas px-3 py-3 sm:ml-[13rem] sm:px-4" aria-label={t.stepsFor(session.testerName)}>
           {sessionSteps(session, analysis, lang).map((st, i) => {
             const meta = stepIcon[st.kind];
             const Icon = meta.icon;
@@ -323,6 +342,8 @@ export function SessionRow({
             );
           })}
         </ol>
+        </div>
+      </div>
       )}
       {session.comment && (
         <p className="text-sm text-ink-soft sm:col-start-2">

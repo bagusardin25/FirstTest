@@ -5,7 +5,7 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 import { TaskBarDemo } from "@/components/task-bar-demo";
 import { RealRounds } from "@/components/real-rounds";
 import { TestingLog } from "@/components/testing-log";
-import { ButtonLink, Card, SampleBadge } from "@/components/ui/primitives";
+import { ButtonLink, Card, CopyButton, SampleBadge } from "@/components/ui/primitives";
 import { Tape, TapeStrip } from "@/components/ui/tape";
 import { fmtDuration } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
@@ -191,7 +191,7 @@ export default async function Home() {
               {t.headline}
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-ink-soft text-pretty">
-              {t.introBefore}<span className="mark [--mark-delay:650ms]">{t.introMark}</span>{t.introAfter}
+              {t.introBefore}<span className="mark mark-end [--mark-delay:650ms]">{t.introMark}</span>{t.introAfter}
             </p>
             {/* Phones: show the outcome before the fold; desktop shows the full card beside the copy */}
             <Link
@@ -276,7 +276,10 @@ export default async function Home() {
             </div>
             <div className="flex min-w-0 flex-col gap-5">
               <div className="reveal">
-                <Tape as="p" className="mb-3">{t.step1}</Tape>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <Tape as="p">{t.step1}</Tape>
+                  <CopyButton value={SNIPPET.replace(/\n\s+/, " ")} />
+                </div>
                 <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 font-mono text-[13px] leading-relaxed text-ink-soft">
                   <code>{SNIPPET}</code>
                 </pre>

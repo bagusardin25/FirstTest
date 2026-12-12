@@ -1,0 +1,106 @@
+# Vercel check on pull requests: build the app the way Vercel does (`vercel build`),
+# deploy that exact build as a *preview* (never production), then smoke-test the preview.
+# Production stays a manual `vercel deploy --prod`, after the builder's OK.
+#
+# Needs repository secrets (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN       a Vercel access token (vercel.com/account/tokens)
+#   VERCEL_ORG_ID      "orgId" from .vercel/project.json
+#   VERCEL_PROJECT_ID  "projectId" from .vercel/project.json
+# Optional, to smoke-test previews behind Vercel Authentication:
+#   VERCEL_AUTOMATION_BYPASS_SECRET  (Project → Settings → Deployment Protection →
+#                                     Protection Bypass for Automation)
+# Without VERCEL_TOKEN the job explains what's missing and passes, so it never blocks a PR.
+# Pull requests from forks get no secrets and are skipped the same way.
+name: Vercel preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_CLI_VERSION: "69.1.0"
+  # --prebuilt builds don't get Vercel's system variables, so name the public origin here
+  NEXT_PUBLIC_SITE_URL: https://firsttest-omega-ten.vercel.app
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  preview:
+    name: Build and deploy a preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check Vercel secrets
+        id: secrets
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped: add the VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID repository secrets to build and deploy a preview here." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: actions/checkout@v7
+
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: pnpm/action-setup@v6
+
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install the Vercel CLI (pinned)
+        if: steps.secrets.outputs.ok == 'true'
+        run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
+
+      # the CLI reads VERCEL_TOKEN from the environment; never pass --token (it shows in logs)
+      - name: Pull preview settings and environment
+        if: steps.secrets.outputs.ok == 'true'
+        run: vercel pull --yes --environment=preview
+
+      - name: vercel build
+        if: steps.secrets.outputs.ok == 'true'
+        run: vercel build
+
+      - name: Deploy the build as a preview
+        id: deploy
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          url=$(vercel deploy --prebuilt)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # read-only: GET requests only (previews share the production database)
+      - name: Smoke-test the preview
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BYPASS" ]; then
+            echo "Preview smoke test skipped: the preview is behind Vercel Authentication. Add VERCEL_AUTOMATION_BYPASS_SECRET to check it." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          get() { curl -sS -o /dev/null -w "%{http_code}" -H "x-vercel-protection-bypass: $BYPASS" --retry 3 --retry-delay 5 --retry-all-errors --max-time 30 "$PREVIEW_URL$1"; }
+          fail=0
+          for path in / /new /go/demo /d/demo /demo-app /t.js /api/public/tests/demo; do
+            code=$(get "$path")
+            echo "$code $path"
+            [ "$code" = "200" ] || fail=1
+          done
+          [ "$fail" = 0 ] && echo "Preview smoke test: all pages answered 200" >> "$GITHUB_STEP_SUMMARY"
+          exit $fail

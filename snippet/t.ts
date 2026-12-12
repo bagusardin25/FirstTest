@@ -42,7 +42,7 @@ const COPY = {
     quit: "Give up",
     ok: "✓ Task complete",
     no: "Ended",
-    reached: "✓ You reached the goal. Look around, then tell us how it went.",
+    reached: "You reached the goal. Look around, then tell us how it went.",
     feedback: "Give feedback →",
     hide: "Hide",
     show: "Show task",
@@ -55,7 +55,7 @@ const COPY = {
     quit: "Menyerah",
     ok: "✓ Tugas selesai",
     no: "Berakhir",
-    reached: "✓ Kamu sudah sampai di tujuan. Lihat-lihat dulu, lalu beri penilaian.",
+    reached: "Kamu sudah sampai di tujuan. Lihat-lihat dulu, lalu beri penilaian.",
     feedback: "Beri penilaian →",
     hide: "Sembunyikan",
     show: "Lihat tugas",
@@ -66,6 +66,7 @@ type Copy = (typeof COPY)["en"];
 const CSS = `
 :host { all: initial; }
 .wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; padding: 8px; pointer-events: none;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .bar { pointer-events: auto; max-width: 768px; margin: 0 auto; box-sizing: border-box; display: flex; align-items: center; gap: 16px;
   background: #1a1a17; color: #fff; border-radius: 12px; padding: 12px 12px 12px 16px;
@@ -92,8 +93,23 @@ button:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
 .go:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
 .status.ok { background: #ffe066; color: #1a1a17; }
 .status.no { background: rgba(255,255,255,.1); color: #fff; }
+.tick { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 8px;
+  border-radius: 999px; background: #ffe066; color: #1a1a17; font-size: 12px; font-weight: 700; vertical-align: -3px; }
+/* Motion runs once per change, never in a loop: on a builder's page FirstTest counts
+   any change after a click as a response, and its own docs warn that pages that
+   keep animating can hide dead clicks. Reduced-motion users get no motion. */
+@keyframes ft-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ft-morph { from { opacity: .55; transform: scale(.97); } }
+@keyframes ft-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes ft-fade { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .bar.enter { animation: ft-in 250ms cubic-bezier(.2,.7,.2,1) both; }
+  .bar.morph { animation: ft-morph 200ms ease-out; }
+  .tick { animation: ft-pop 300ms cubic-bezier(.34,1.56,.64,1) both; }
+  .go { animation: ft-fade 200ms ease-out 150ms both; }
+}
 @media (max-width: 639px) {
-  .wrap { padding: 6px; }
+  .wrap { padding: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
   .bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
   .task { font-size: 14px; }
   button, .status, .go { height: 34px; }
@@ -126,7 +142,7 @@ function boot() {
     const p = pendingFeedback(pageTest);
     if (p) {
       const lang = p.lang === "id" ? "id" : "en"; // the session (and its language) is gone by now
-      mount(p.task, COPY[lang], lang, "").finished(p.href, p.ms);
+      mount(p.task, COPY[lang], lang, "", false).finished(p.href, p.ms);
     }
     return; // not a tester session: do nothing at all
   }
@@ -151,34 +167,36 @@ function boot() {
   fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}?lang=${lang}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((test: { task: string; successUrlContains?: string }) => {
-      const ui = mount(test.task, COPY[lang], lang, rec.getSnapshot()?.sessionId ?? "");
+      const snap = rec.getSnapshot();
+      // slide in on the session's first page only, not on every page load after that
+      const firstPage = !!snap && snap.events.length <= 1 && snap.lastUrl === rec.cleanUrl();
+      const ui = mount(test.task, COPY[lang], lang, snap?.sessionId ?? "", firstPage);
       let ending = false;
 
       /** reachedGoal: the success page opened by itself, so let the tester look at it first */
       async function end(outcome: Outcome, reachedGoal = false) {
         if (ending) return;
         ending = true;
+        const s = rec.getSnapshot();
+        if (reachedGoal && s) {
+          // one change on screen, straight to the goal message and the feedback button
+          // (showing "✓ Task complete" first and swapping it a second later read as a flicker)
+          const href = `${api}/go/${s.testId}/done?session=${s.sessionId}&outcome=${outcome}`;
+          const ms = Date.now() - s.startedAt;
+          ui.finished(href, ms);
+          savePending({ testId: s.testId, href, task: test.task, ms, at: Date.now(), lang, host: pageTest });
+          const r = await rec.finish(outcome, send);
+          detach();
+          if (r) post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
+          return;
+        }
         ui.ended(outcome);
         const r = await rec.finish(outcome, send);
         detach();
         if (!r) return;
         // cross-origin: from the builder's site back to FirstTest's feedback page
         const href = `${api}/go/${r.testId}/done?session=${r.sessionId}&outcome=${outcome}`;
-        const ended = post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
-        if (reachedGoal) {
-          savePending({
-            testId: r.testId,
-            href,
-            task: test.task,
-            ms: r.durationMs,
-            at: Date.now(),
-            lang,
-            host: pageTest,
-          });
-          ui.finished(href, r.durationMs);
-          return;
-        }
-        await ended;
+        await post(`/api/sessions/${r.sessionId}/end`, { outcome }).catch(() => {});
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         setTimeout(() => location.assign(href), outcome === "success" ? 1100 : 300);
       }
@@ -216,7 +234,7 @@ function savePending(p: Pending) {
 }
 
 /** sessionId: whose "hide" choice to remember (per session, so the next tester starts with the task in view) */
-function mount(task: string, t: Copy, lang: string, sessionId: string) {
+function mount(task: string, t: Copy, lang: string, sessionId: string, enter: boolean) {
   const host = document.createElement("div");
   host.setAttribute(rec.UI_ATTR, "");
   const root = host.attachShadow({ mode: "open" });
@@ -229,6 +247,7 @@ function mount(task: string, t: Copy, lang: string, sessionId: string) {
         <button type="button" class="quit">${t.quit}</button></div>
     </div></div>`;
   root.querySelector(".task")!.textContent = task;
+  if (enter) root.querySelector(".bar")!.classList.add("enter");
   document.body.appendChild(host);
 
   let over = false;
@@ -257,7 +276,11 @@ function mount(task: string, t: Copy, lang: string, sessionId: string) {
       root.querySelector(".fold")?.remove();
       const msg = root.querySelector(".task")!;
       msg.setAttribute("role", "status");
-      msg.textContent = t.reached;
+      const tick = document.createElement("span");
+      tick.className = "tick";
+      tick.setAttribute("aria-hidden", "true");
+      tick.textContent = "✓";
+      msg.replaceChildren(tick, t.reached);
       const a = document.createElement("a");
       a.className = "go";
       a.href = href;
@@ -285,7 +308,13 @@ function mount(task: string, t: Copy, lang: string, sessionId: string) {
       /* ignore */
     }
   };
-  fold.onclick = () => setFolded(!barEl.classList.contains("folded"));
+  fold.onclick = () => {
+    setFolded(!barEl.classList.contains("folded"));
+    // replay the short settle animation on every toggle
+    barEl.classList.remove("morph", "enter");
+    void barEl.offsetWidth;
+    barEl.classList.add("morph");
+  };
   try {
     if (sessionId && sessionStorage.getItem(FOLD_KEY) === sessionId) setFolded(true);
   } catch {
@@ -302,16 +331,17 @@ function mount(task: string, t: Copy, lang: string, sessionId: string) {
   tick();
   const timer = setInterval(tick, 1000);
 
-  // keep the end of the page reachable above the bar
-  const bar = root.querySelector<HTMLElement>(".bar")!;
+  // keep the end of the page reachable above the bar; the wrap includes the phone's
+  // safe area (home indicator), so the last field or button is never left under it
+  const wrapEl = root.querySelector<HTMLElement>(".wrap")!;
   const base = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
   const pad = () => {
-    document.body.style.paddingBottom = `${base + bar.offsetHeight + 16}px`;
+    document.body.style.paddingBottom = `${base + wrapEl.offsetHeight}px`;
     // a field focused near the bottom (Tab, tap) scrolls clear of the bar instead of under it
-    document.documentElement.style.scrollPaddingBottom = `${bar.offsetHeight + 16}px`;
+    document.documentElement.style.scrollPaddingBottom = `${wrapEl.offsetHeight}px`;
   };
   pad();
-  new ResizeObserver(pad).observe(bar);
+  new ResizeObserver(pad).observe(wrapEl);
   return ui;
 }
 

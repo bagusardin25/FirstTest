@@ -2,7 +2,7 @@
 
 import { ArrowRight, CircleAlert, FileText, Link2, Plus, RotateCw, Unplug } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { StuckPointList, FixList } from "@/components/findings";
 import { Tape } from "@/components/ui/tape";
 import { SessionRow, TimelineAxis, TimelineLegend } from "@/components/session-timeline";
@@ -211,7 +211,7 @@ function MetricsRow({ m, prev }: { m: RoundMetrics; prev?: RoundMetrics }) {
   const lang = useLang();
   const t = COPY[lang];
   return (
-    <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3 lg:grid-cols-6 [&>*]:bg-surface">
+    <dl className="stagger-fast grid grid-cols-2 gap-px bg-line sm:grid-cols-3 lg:grid-cols-6 [&>*]:bg-surface">
       <Metric
         label={t.finished}
         value={`${m.finished}/${m.testers}`}
@@ -363,6 +363,24 @@ function Results({
   const latestWithData = [...metricsByRound].reverse().find((m) => m.testers > 0)?.roundNumber ?? test.currentRound;
   const [selected, setSelected] = useState<number>(latestWithData);
   const [panel, setPanel] = useState(false);
+  // the round tabs' underline slides to the selected tab (moved by hand, no re-render)
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const inkRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const list = tabsRef.current;
+    const ink = inkRef.current;
+    if (!list || !ink) return;
+    const place = () => {
+      const tab = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!tab) return;
+      ink.style.width = `${tab.offsetWidth}px`;
+      ink.style.transform = `translateX(${tab.offsetLeft}px)`;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [selected, rounds.length, lang]);
   const { testerLink } = links(test.id, ownerKey);
 
   // a round that just started isn't in the data until the reload lands: show it empty,
@@ -395,7 +413,7 @@ function Results({
   );
 
   return (
-    <div className="stagger grid gap-5">
+    <div className="stagger-fast grid gap-5">
       {/* header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
@@ -437,7 +455,17 @@ function Results({
       )}
 
       {/* round switcher */}
-      <div role="tablist" aria-label={t.rounds} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
+      <div
+        ref={tabsRef}
+        role="tablist"
+        aria-label={t.rounds}
+        className="relative flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]"
+      >
+        <span
+          ref={inkRef}
+          className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-0 bg-ink transition-[transform,width] duration-200 ease-out"
+          aria-hidden
+        />
         {rounds.map((r) => {
           const rm = metricsByRound.find((x) => x.roundNumber === r.number);
           const active = r.number === selected;
@@ -449,7 +477,7 @@ function Results({
               onClick={() => setSelected(r.number)}
               className={cn(
                 "-mb-px flex cursor-pointer items-center gap-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150",
-                active ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink",
+                active ? "border-transparent font-medium text-ink" : "border-transparent text-muted hover:text-ink",
               )}
             >
               {t.round(r.number)}

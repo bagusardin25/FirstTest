@@ -1,6 +1,5 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { LangSwitch, useLang } from "@/components/lang";
@@ -34,6 +33,7 @@ const en = {
   commentPlaceholder: "I couldn’t find where to change the day…",
   sendError: "Couldn’t send. Check your connection and try again.",
   send: "Send feedback",
+  sending: "Sending…",
   pickFirst: "Pick a number first.",
   previewNote:
     "Preview build: the recorder for prototypes on other sites (t.js) isn’t built yet, so this run skipped the task. Test ID ",
@@ -59,6 +59,7 @@ const COPY: Record<Lang, typeof en> = {
     commentPlaceholder: "Aku tidak menemukan tempat untuk mengganti harinya…",
     sendError: "Gagal mengirim. Cek koneksimu lalu coba lagi.",
     send: "Kirim masukan",
+    sending: "Mengirim…",
     pickFirst: "Pilih angka dulu.",
     previewNote:
       "Versi pratinjau: perekam untuk prototipe di situs lain (t.js) belum dibuat, jadi percobaan ini melewati tugas. ID tes ",
@@ -97,9 +98,12 @@ function DoneInner() {
 
   if (state === "sent")
     return (
-      <div className="stagger mt-10">
+      <div className="stagger-fast mt-10">
         <span className="pop-in flex size-10 items-center justify-center rounded-full bg-pass text-white">
-          <Check className="size-5" aria-hidden />
+          {/* the tick draws itself once (static with reduced motion) */}
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path className="draw-check" d="M5 12.5 9.5 17 19 7.5" />
+          </svg>
         </span>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">{t.thanks}</h1>
         <p className="mt-2 text-ink-soft">{preview ? t.previewSkipped : t.saved}</p>
@@ -142,7 +146,7 @@ function DoneInner() {
             <label
               key={n}
               className={cn(
-                "flex cursor-pointer flex-col items-center gap-1 rounded-xl border bg-surface px-1 py-3 text-center transition-[color,background-color,border-color,scale] duration-150 active:scale-95 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
+                "flex cursor-pointer flex-col items-center gap-1 rounded-xl border bg-surface px-1 py-3 text-center transition-[color,background-color,border-color,scale] duration-[120ms] active:scale-[0.96] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
                 ease === n ? "border-ink bg-highlight-soft" : "border-line-strong/50 hover:border-ink",
               )}
             >
@@ -176,7 +180,7 @@ function DoneInner() {
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" disabled={!ease} loading={state === "sending"}>
-          {t.send}
+          {state === "sending" ? t.sending : t.send}
         </Button>
         {!ease && <span className="text-sm text-muted">{t.pickFirst}</span>}
       </div>

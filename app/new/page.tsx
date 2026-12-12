@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/format";
 import { withScheme } from "@/lib/url";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -41,7 +42,7 @@ const en = {
     "No prototype yet (the website or app you’re building)? Try the flow on StudyNook, our sample app that already has the FirstTest script.",
   fillExample: "Fill in an example",
   exampleFilled: "Example filled in: StudyNook.",
-  example: { name: "StudyNook", task: "Book a study room for tomorrow at 3 pm." },
+  example: { name: "StudyNook", task: "Book a study room for tomorrow at 3 pm.", builder: "StudyNook team" },
   name: "Prototype name",
   link: "Prototype link",
   linkHint: "Where testers start. It must be a site you can edit: FirstTest needs one line in its HTML.",
@@ -100,7 +101,7 @@ const COPY: Record<Lang, typeof en> = {
       "Belum punya prototipe (web atau aplikasi yang sedang kamu buat)? Coba alurnya di StudyNook, aplikasi contoh kami yang sudah terpasang script FirstTest.",
     fillExample: "Isi dengan contoh",
     exampleFilled: "Contoh sudah diisi: StudyNook.",
-    example: { name: "StudyNook", task: "Pesan ruang belajar untuk besok jam 3 sore." },
+    example: { name: "StudyNook", task: "Pesan ruang belajar untuk besok jam 3 sore.", builder: "Tim StudyNook" },
     name: "Nama prototipe",
     link: "Link prototipe",
     linkHint: "Tempat penguji mulai. Harus situs yang bisa kamu ubah: FirstTest butuh satu baris di HTML-nya.",
@@ -181,6 +182,10 @@ export default function NewTestPage() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CreateTestResult | null>(null);
   const [exampleFilled, setExampleFilled] = useState(false);
+  /** fields the example just filled, and which of two identical animations to play (so a second press replays it) */
+  const [flash, setFlash] = useState<{ fields: string[]; n: number }>({ fields: [], n: 0 });
+  const flashed = (field: string) =>
+    flash.fields.includes(field) ? (flash.n % 2 ? "fill-flash-a" : "fill-flash-b") : undefined;
 
   const set = (k: keyof typeof values) => (e: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
@@ -191,13 +196,19 @@ export default function NewTestPage() {
   // A first-time builder often has no prototype yet: fill in StudyNook, which already
   // has the script, so testers really get the task bar. Keeps a typed builder name.
   function fillExample() {
+    const fields = ["name", "prototypeUrl", "task", "successUrlContains"];
+    if (!values.builderName.trim()) fields.push("builderName");
     setValues((v) => ({
       ...v,
       name: t.example.name,
       prototypeUrl: `${window.location.origin}${SAMPLE_APP_PATH}`,
       task: t.example.task,
       successUrlContains: `${SAMPLE_APP_PATH}/booked`,
+      // a name the builder already typed stays
+      builderName: v.builderName.trim() ? v.builderName : t.example.builder,
     }));
+    // a short yellow flash shows which fields changed
+    setFlash((f) => ({ fields, n: f.n + 1 }));
     setErrors({});
     setExampleFilled(true);
   }
@@ -313,6 +324,7 @@ export default function NewTestPage() {
                 <Field label={t.name} htmlFor="name" error={errors.name && t.err[errors.name]}>
                   <Input
                     id="name"
+                    className={flashed("name")}
                     value={values.name}
                     onChange={set("name")}
                     placeholder="StudyNook"
@@ -329,6 +341,7 @@ export default function NewTestPage() {
                 >
                   <Input
                     id="prototypeUrl"
+                    className={flashed("prototypeUrl")}
                     type="url"
                     inputMode="url"
                     value={values.prototypeUrl}
@@ -346,6 +359,7 @@ export default function NewTestPage() {
                 <Field label={t.task} htmlFor="task" error={errors.task && t.err[errors.task]} hint={t.taskHint}>
                   <Textarea
                     id="task"
+                    className={flashed("task")}
                     value={values.task}
                     onChange={set("task")}
                     placeholder={t.taskPlaceholder}
@@ -360,13 +374,14 @@ export default function NewTestPage() {
                     value={values.successUrlContains}
                     onChange={set("successUrlContains")}
                     placeholder="/booked"
-                    className="font-mono text-sm"
+                    className={cn("font-mono text-sm", flashed("successUrlContains"))}
                     aria-describedby="successUrlContains-hint"
                   />
                 </Field>
                 <Field label={t.builder} htmlFor="builderName" hint={t.builderHint}>
                   <Input
                     id="builderName"
+                    className={flashed("builderName")}
                     value={values.builderName}
                     onChange={set("builderName")}
                     placeholder="Bagus"
