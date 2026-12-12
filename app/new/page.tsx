@@ -33,7 +33,7 @@ const en = {
   tryLink: "Try the tester link yourself",
   title: "Create a test",
   intro: "One prototype, one task. You will get a script tag, a tester link and a private dashboard.",
-  noPrototype: "No prototype yet? Use any website to try it — your campus site works.",
+  noPrototype: "No prototype yet? Use any website you know the address of, or fill in an example.",
   fillExample: "Fill in an example",
   exampleFilled: "Example filled in.",
   example: { name: "Campus Canteen", task: "Order a coffee for pickup at 10 am." },
@@ -44,7 +44,8 @@ const en = {
   taskHint: "One action in plain words. Don’t name the button — see if they find it.",
   taskPlaceholder: "Book a study room for tomorrow at 3 pm.",
   success: "Success page (optional)",
-  successHint: "If the URL contains this, the tester finished. Otherwise testers press “I’m done”.",
+  successHint:
+    "Text from the URL of your “done” page, e.g. /thanks for yoursite.com/thanks. Reaching it ends the task. Leave empty and testers press “I’m done”.",
   builder: "Your name (shown to testers)",
   builderHint: "Testers help friends, not strangers.",
   creating: "Creating…",
@@ -55,7 +56,7 @@ const en = {
   previewNote: "Example only. Testers see the real bar at the bottom of your prototype.",
   err: {
     name: "Give your prototype a short name.",
-    url: "Enter a link like brewlist.vercel.app",
+    url: "Enter a link like brewlist.vercel.app. Don’t know one? Use example.com.",
     taskShort: "Describe one thing testers should try, e.g. “Sign up for the waitlist.”",
     taskLong: "Keep the task under 160 characters — one action, one sentence.",
     fallback: "Something went wrong. Try again.",
@@ -86,7 +87,7 @@ const COPY: Record<Lang, typeof en> = {
     tryLink: "Coba link penguji sendiri",
     title: "Buat tes",
     intro: "Satu prototipe, satu tugas. Kamu akan mendapat tag script, link penguji, dan dashboard privat.",
-    noPrototype: "Belum punya prototipe? Pakai website apa saja untuk mencoba — web kampusmu juga bisa.",
+    noPrototype: "Belum punya prototipe? Pakai website apa saja yang kamu hafal alamatnya, atau isi dengan contoh.",
     fillExample: "Isi dengan contoh",
     exampleFilled: "Contoh sudah diisi.",
     example: { name: "Kantin Kampus", task: "Pesan kopi untuk diambil jam 10 pagi." },
@@ -97,7 +98,8 @@ const COPY: Record<Lang, typeof en> = {
     taskHint: "Satu tindakan dengan kata-kata sederhana. Jangan sebut tombolnya — lihat apakah mereka menemukannya.",
     taskPlaceholder: "Pesan ruang belajar untuk besok jam 3 sore.",
     success: "Halaman sukses (opsional)",
-    successHint: "Kalau URL memuat teks ini, penguji dianggap selesai. Kalau tidak, penguji menekan “Selesai”.",
+    successHint:
+      "Potongan URL halaman “selesai”-mu, misalnya /thanks untuk situsmu.com/thanks. Sampai di sana = tugas selesai. Kosongkan kalau penguji menekan “Selesai” sendiri.",
     builder: "Namamu (ditampilkan ke penguji)",
     builderHint: "Penguji membantu teman, bukan orang asing.",
     creating: "Membuat…",
@@ -108,7 +110,7 @@ const COPY: Record<Lang, typeof en> = {
     previewNote: "Hanya contoh. Penguji melihat bar aslinya di bagian bawah prototipemu.",
     err: {
       name: "Beri prototipemu nama singkat.",
-      url: "Masukkan link seperti brewlist.vercel.app",
+      url: "Masukkan link seperti brewlist.vercel.app. Tidak hafal? Pakai example.com.",
       taskShort: "Tulis satu hal yang perlu dicoba penguji, misalnya “Gabung daftar tunggu.”",
       taskLong: "Buat tugasnya di bawah 160 karakter — satu tindakan, satu kalimat.",
       fallback: "Ada yang salah. Coba lagi.",
@@ -134,7 +136,9 @@ function validate(v: { name: string; prototypeUrl: string; task: string }): Erro
   if (v.name.trim().length < 2) e.name = "name";
   try {
     const u = new URL(withScheme(v.prototypeUrl));
-    if (!/^https?:$/.test(u.protocol)) throw new Error();
+    if (!/^https?:$/.test(u.protocol) || /\s/.test(v.prototypeUrl.trim())) throw new Error();
+    // a bare word ("kampusku") is almost always a typo, not a site
+    if (!u.hostname.includes(".") && u.hostname !== "localhost") throw new Error();
   } catch {
     e.prototypeUrl = "url";
   }
@@ -197,7 +201,11 @@ export default function NewTestPage() {
       setResult(r);
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setErrors({ form: err instanceof Error ? err.message : null });
+      const msg = err instanceof Error ? err.message : null;
+      if (msg === "Enter the full prototype link, starting with https://") {
+        setErrors({ prototypeUrl: "url" });
+        document.getElementById("prototypeUrl")?.focus();
+      } else setErrors({ form: msg });
     } finally {
       setLoading(false);
     }
@@ -287,6 +295,11 @@ export default function NewTestPage() {
                     inputMode="url"
                     value={values.prototypeUrl}
                     onChange={set("prototypeUrl")}
+                    onBlur={() => {
+                      const v = values.prototypeUrl.trim();
+                      if (v && !validate({ name: "xx", task: "12345678", prototypeUrl: v }).prototypeUrl)
+                        setValues((x) => ({ ...x, prototypeUrl: withScheme(v) }));
+                    }}
                     placeholder="https://studynook.vercel.app"
                     invalid={!!errors.prototypeUrl}
                     aria-describedby={errors.prototypeUrl ? "prototypeUrl-error" : "prototypeUrl-hint"}

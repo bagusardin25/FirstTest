@@ -14,6 +14,7 @@ type Outcome = rec.Finish;
 /** a finished task whose feedback step is still open, so a page reload keeps the button */
 const FEEDBACK_KEY = "firsttest.feedback.v1";
 const FEEDBACK_TTL_MS = 30 * 60 * 1000;
+const FOLD_KEY = "firsttest.fold.v1";
 type Pending = { testId: string; href: string; task: string; ms: number; at: number; lang: "en" | "id" };
 
 const COPY = {
@@ -27,6 +28,8 @@ const COPY = {
     no: "Ended",
     reached: "✓ You reached the goal. Look around, then tell us how it went.",
     feedback: "Give feedback →",
+    hide: "Hide",
+    show: "Show task",
   },
   id: {
     label: "Tugasmu · FirstTest",
@@ -38,6 +41,8 @@ const COPY = {
     no: "Berakhir",
     reached: "✓ Kamu sudah sampai di tujuan. Lihat-lihat dulu, lalu beri penilaian.",
     feedback: "Beri penilaian →",
+    hide: "Sembunyikan",
+    show: "Lihat tugas",
   },
 };
 type Copy = (typeof COPY)["en"];
@@ -50,6 +55,7 @@ const CSS = `
   background: #1a1a17; color: #fff; border-radius: 12px; padding: 12px 12px 12px 16px;
   box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .text { flex: 1; min-width: 0; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .label { font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.62); margin: 0; }
 .task { font-size: 15px; line-height: 1.35; margin: 2px 0 0; }
 .ctl { display: flex; align-items: center; gap: 8px; }
@@ -61,12 +67,23 @@ button, .status, .go { font-family: inherit; font-size: 14px; font-weight: 500; 
 .quit:hover { background: rgba(255,255,255,.1); }
 button:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
 .status { cursor: default; }
+.fold { height: 24px; padding: 0 8px; font-size: 12px; background: transparent; color: rgba(255,255,255,.75);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); flex-shrink: 0; }
+.fold:hover { background: rgba(255,255,255,.1); }
+.folded .task { display: none; }
 .go { background: #ffe066; color: #1a1a17; text-decoration: none; white-space: nowrap; justify-content: center; }
 .go:hover { background: #ffd633; }
 .go:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
 .status.ok { background: #ffe066; color: #1a1a17; }
 .status.no { background: rgba(255,255,255,.1); color: #fff; }
-@media (max-width: 639px) { .bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; } .go { flex: 1; } }
+@media (max-width: 639px) {
+  .wrap { padding: 6px; }
+  .bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+  .task { font-size: 14px; }
+  button, .status, .go { height: 34px; }
+  .fold { height: 24px; }
+  .done, .quit, .go { flex: 1; justify-content: center; }
+}
 `;
 
 const clock = (ms: number) => {
@@ -169,7 +186,8 @@ function mount(task: string, t: Copy, lang: string) {
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${CSS}</style>
     <div class="wrap"><div class="bar" role="region" lang="${lang}" aria-label="${t.region}">
-      <div class="text"><p class="label">${t.label}</p><p class="task"></p></div>
+      <div class="text"><div class="head"><p class="label">${t.label}</p>
+        <button type="button" class="fold" aria-expanded="true">${t.hide}</button></div><p class="task"></p></div>
       <div class="ctl"><span class="clock" aria-label="${t.time}">00:00</span>
         <button type="button" class="done">${t.done}</button>
         <button type="button" class="quit">${t.quit}</button></div>
@@ -199,6 +217,8 @@ function mount(task: string, t: Copy, lang: string) {
       clockEl.textContent = clock(ms);
       // the sentence says it all: drop the badge, announce the sentence instead
       root.querySelector(".ctl .status")?.remove();
+      root.querySelector(".bar")!.classList.remove("folded");
+      root.querySelector(".fold")?.remove();
       const msg = root.querySelector(".task")!;
       msg.setAttribute("role", "status");
       msg.textContent = t.reached;
@@ -216,6 +236,25 @@ function mount(task: string, t: Copy, lang: string) {
       root.querySelector(".ctl")!.appendChild(a);
     },
   };
+  // phones: the task text can be folded away so the bar covers less of the page
+  const barEl = root.querySelector<HTMLElement>(".bar")!;
+  const fold = root.querySelector<HTMLButtonElement>(".fold")!;
+  const setFolded = (on: boolean) => {
+    barEl.classList.toggle("folded", on);
+    fold.textContent = on ? t.show : t.hide;
+    fold.setAttribute("aria-expanded", String(!on));
+    try {
+      sessionStorage.setItem(FOLD_KEY, on ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  };
+  fold.onclick = () => setFolded(!barEl.classList.contains("folded"));
+  try {
+    if (sessionStorage.getItem(FOLD_KEY) === "1") setFolded(true);
+  } catch {
+    /* ignore */
+  }
   root.querySelector<HTMLButtonElement>(".done")!.onclick = () => ui.onDone();
   root.querySelector<HTMLButtonElement>(".quit")!.onclick = () => ui.onGiveUp();
 
