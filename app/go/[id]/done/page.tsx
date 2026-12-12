@@ -2,11 +2,12 @@
 
 import { Check } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { LangSwitch, useLang } from "@/components/lang";
 import { Logo } from "@/components/site";
 import { Button, ButtonLink, Card, Field, Textarea } from "@/components/ui/primitives";
 import { endSession } from "@/lib/api";
+import { clearStarted } from "@/lib/tester-return";
 import { cn } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
 import { Tape } from "@/components/ui/tape";
@@ -26,6 +27,7 @@ const en = {
   gaveUp: "You gave up — that’s useful too",
   finished: "Task finished",
   saidDone: "You pressed “I’m done”",
+  endedEarly: "Task ended",
   howEasy: "How easy was that?",
   legend: "Ease rating from 1 (very hard) to 5 (very easy)",
   comment: "Anything confusing? (optional)",
@@ -50,6 +52,7 @@ const COPY: Record<Lang, typeof en> = {
     gaveUp: "Kamu menyerah — itu juga berguna",
     finished: "Tugas selesai",
     saidDone: "Kamu menekan “Selesai”",
+    endedEarly: "Tugas diakhiri",
     howEasy: "Seberapa mudah tadi?",
     legend: "Nilai kemudahan dari 1 (sangat sulit) sampai 5 (sangat mudah)",
     comment: "Ada yang membingungkan? (opsional)",
@@ -72,6 +75,9 @@ function DoneInner() {
   const [ease, setEase] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  // the task is over: the intro page no longer needs to offer "end the task here"
+  useEffect(() => clearStarted(), []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -118,7 +124,15 @@ function DoneInner() {
   return (
     <form onSubmit={submit} className="stagger mt-10 grid gap-6">
       <div>
-        <Tape as="p">{outcome === "gave_up" ? t.gaveUp : outcome === "missed_goal" ? t.saidDone : t.finished}</Tape>
+        <Tape as="p">
+          {outcome === "gave_up"
+            ? t.gaveUp
+            : outcome === "missed_goal"
+              ? t.saidDone
+              : outcome === "abandoned"
+                ? t.endedEarly
+                : t.finished}
+        </Tape>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">{t.howEasy}</h1>
       </div>
       <fieldset>

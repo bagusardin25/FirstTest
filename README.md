@@ -19,7 +19,7 @@ FirstTest lets five friends try one task on your real prototype and shows where 
   <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/Postgres-Neon-00a37a?logo=postgresql&logoColor=white" alt="Postgres on Neon">
   <img src="https://img.shields.io/badge/deployed-Vercel-1a1a17?logo=vercel&logoColor=white" alt="Deployed on Vercel">
-  <img src="https://img.shields.io/badge/unit%20tests-55%20passing-15803d" alt="55 unit tests passing">
+  <img src="https://img.shields.io/badge/unit%20tests-62%20passing-15803d" alt="62 unit tests passing">
   <img src="https://img.shields.io/badge/license-MIT-1a1a17" alt="MIT license">
 </p>
 
@@ -57,18 +57,20 @@ We test FirstTest with FirstTest. Our own test asks people to *create a test for
 |---|---|---:|---:|---:|---|
 | **3** | 1 friend | 0 of 1 | – | 2 | They gave up on the create page after 57 s and left no comment. Our guess: a first-time visitor has no prototype link at hand. We added a *No prototype yet?* hint, a **Fill in an example** button, and Bahasa Indonesia. |
 | **4** | 7 friends, 9 sessions | **8 of 9** | 32 s | 4.5 | 5 of the 7 written comments said that clicking **Open dashboard** jumped straight to the rating page, so they never saw their dashboard; a sixth only saw it empty before being moved on. Now reaching the goal stops the clock, the tester stays, and taps **Give feedback**. We also stopped the task bar covering the field you type in, framed the preview as an example, explained the script-tag step, and switched the task to Indonesian. |
-| **5** | 4 new friends, 1 on a phone | **3 of 4** | 18 s | 3.5 | One tester gave up: our own hint said "your campus site works", and they didn't know its address. Now the hint and the link error suggest `example.com`, `https://` is added where you can see it, the success-page field has an example, and on phones the task bar is smaller and can be hidden. |
+| **5** | 4 new friends, 1 on a phone | **3 of 4** | 18 s | 3.5 | One tester gave up: our own hint said "your campus site works", and they didn't know its address. Now the hint and the link error suggest `example.com`, `https://` is added where you can see it, the success-page field has an example, and on phones the task bar is smaller and can be hidden. (Later that day the example moved to StudyNook: `example.com` has no FirstTest script, so its testers got no task bar. See below.) |
 | **6** | open now | | | | |
 
-Times and ease are for testers who really finished; ease is the average of the ratings given. Two Round 5 testers commented on what we added after Round 4: the script-tag explainer helped, the dashboard no longer disappears, and the **Give feedback** button is easy to tap on a phone.
+Times are for testers who really finished. Ease is the average of every rating given in the round, including from testers who gave up; Round 4 leaves out the false success described below. Two Round 5 testers commented on what we added after Round 4: the script-tag explainer helped, the dashboard no longer disappears, and the **Give feedback** button is easy to tap on a phone.
 
 **Testing also caught FirstTest's own mistakes:**
 
 - **A success rule that matched too much.** In Round 4 the dashboard said **9 of 9** finished. One tester had only opened the sample dashboard, and its address matched our success rule (`/d/`). The real *Open dashboard* link now carries a marker (`created=1`), and a new round can change the success page. That change is written into the round's note.
+- **"I'm done" that wasn't.** Pressing *I'm done* before reaching the success page still counted as finished. It is now recorded as **Thought done**: not counted as finished, and shown on the dashboard at the page where the tester stopped.
+- **An example with no script.** *Fill in an example* pointed at `example.com`, which has no FirstTest script, so testers landed with no task bar and no way to finish. The example is now StudyNook, which has the script. A tester who comes back from a prototype without a task bar can end the task on the intro page, and the dashboard says when nothing came back from the prototype.
 - **Typing that looks like hesitation.** In Round 5 the dashboard's top fix was "make *Create test* easier to find", because people "paused" 9 s before clicking it. They were filling in the form. The recorder never records keystrokes, so typing looks like a pause. We treat that fix as a known limit, not a finding.
 
 > **Read this as a hallway test, not a study.** The testers are friends of the builder, the rounds are small, two Round 4 friends took the test twice, and times come from FirstTest's own clock.<br>
-> **Evidence:** [every session, anonymised, with the round notes](evidence/2026-12-12-real-rounds-3-5.md).
+> **Evidence:** [every session, anonymised, with the round notes](evidence/2026-12-12-real-rounds-3-5.md) &nbsp;·&nbsp; [FirstTest's own export of this test, unedited](evidence/2026-12-12-firsttest-export-ibg8pgei.md).
 
 ---
 
@@ -109,7 +111,7 @@ No account needed. Everything below runs on the live app.
 7. The example points at StudyNook, which already loads the script, so you can skip step 1 of the card. Press **Try the tester link yourself**, do the task, then **Open dashboard**: your run is in Round 1 of your own test.
 8. Back on the [sample dashboard](https://firsttest-omega-ten.vercel.app/d/demo?key=demo), open **Iteration log** and press **Copy Markdown**: that's the "What we learned" section for a README or Devpost.
 
-From source: `pnpm install && pnpm verify` (lint, typecheck, 55 unit tests, snippet bundle, production build).
+From source: `pnpm install && pnpm verify` (lint, typecheck, 62 unit tests, snippet bundle, production build).
 
 ---
 
@@ -209,10 +211,10 @@ On **12 Dec 2026**, before any friend tested it, we pointed FirstTest's own `/t.
 | Part | Status | Details |
 |---|---|---|
 | Web app UI (`/`, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`) | **Live** | Next.js App Router on Vercel, in English and Bahasa Indonesia. |
-| Embeddable snippet `/t.js` (12 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
+| Embeddable snippet `/t.js` (13 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
 | API (`app/api/**`) + Postgres (Neon) | **Live** | 9 REST endpoints; dashboard keys stored only as SHA-256 hashes. [Live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
 | Cross-origin recording | **Checked** | A plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production. [Evidence](evidence/2026-12-12-cross-origin-check.md). Not yet tested on someone else's project. |
-| Testing of FirstTest itself | **Real people** | Rounds 3–5: 14 sessions from the builder's friends. [Evidence](evidence/2026-12-12-real-rounds-3-5.md). Rounds 1–2 were AI QA. |
+| Testing of FirstTest itself | **Real people** | Rounds 3–5: 14 sessions from the builder's friends. [Evidence](evidence/2026-12-12-real-rounds-3-5.md) · [FirstTest's own export](evidence/2026-12-12-firsttest-export-ibg8pgei.md). Rounds 1–2 were AI QA. |
 | Public sample test (`demo`) | **Sample fixture** | Its metrics come only from 10 labelled fixture sessions (`mocks/sample-test.ts`). Visitor runs appear in a separate card, with other visitors' names and comments hidden. Read-only: no new rounds. |
 | AI-written "Top 3 fixes" | **Not yet** | Rule-based fixes from the recorded stuck points work now. |
 
@@ -233,13 +235,13 @@ On **12 Dec 2026**, before any friend tested it, we pointed FirstTest's own `/t.
 
 | Path | Responsibility |
 |---|---|
-| `snippet/t.ts`, `lib/recorder.ts` → `public/t.js` | Vanilla-TS recorder and floating task bar (a 12 KB IIFE bundled with esbuild). |
+| `snippet/t.ts`, `lib/recorder.ts` → `public/t.js` | Vanilla-TS recorder and floating task bar (a 13 KB IIFE bundled with esbuild). |
 | `lib/metrics.ts` | Pure detectors for dead clicks, rage clicks, long pauses, stuck points and round metrics. |
 | `lib/sample-view.ts`, `lib/url.ts`, `lib/report.ts` | Keeps sample visitors separate, strips URL query values, and generates the Markdown iteration log. |
 | `app/api/**`, `lib/server/` | 9 REST endpoints, input validation (including round changes), CORS helpers, and a plain-SQL Neon Postgres store. |
 | `app/`, `components/lang.tsx`, `proxy.ts` | Pages (landing, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`, StudyNook `/demo-app`) and the English/Indonesian switch (`?lang=id`, cookie, browser language). |
 | `mocks/sample-test.ts` | The labelled 10-session fixture behind the sample story. |
-| `tests/` | 55 Vitest unit tests in 7 suites (`metrics`, `validate`, `url`, `sample-view`, `report`, `recorder`, `sample-i18n`). |
+| `tests/` | 62 Vitest unit tests in 7 suites (`metrics`, `validate`, `url`, `sample-view`, `report`, `recorder`, `sample-i18n`). |
 | `examples/plain-html/` | A standalone HTML prototype used to check the snippet across origins. |
 
 ---
@@ -267,7 +269,7 @@ pnpm dev                     # http://localhost:3000
 ### Verify everything
 
 ```bash
-pnpm verify                  # eslint + tsc --noEmit + 42 Vitest tests + snippet build + next build
+pnpm verify                  # eslint + tsc --noEmit + 62 Vitest tests + snippet build + next build
 ```
 
 ---

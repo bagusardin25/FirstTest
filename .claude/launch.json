@@ -4,14 +4,31 @@
     {
       "name": "firsttest-dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev", "--port", "3100"],
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "3100"
+      ],
       "port": 3100
     },
     {
       "name": "firsttest-prod-local",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["start", "--port", "3102"],
+      "runtimeArgs": [
+        "start",
+        "--port",
+        "3102"
+      ],
       "port": 3102
+    },
+    {
+      "name": "firsttest-mock",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.NEXT_PUBLIC_USE_MOCK='true';require('child_process').spawn('pnpm',['exec','next','dev','--port','3104'],{stdio:'inherit',shell:true}).on('exit',c=>process.exit(c??0))"
+      ],
+      "port": 3104
     }
   ]
 }

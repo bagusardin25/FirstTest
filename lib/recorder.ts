@@ -5,7 +5,9 @@
 // value of any input. Only active for a tester session (?ft=<sessionId>), which
 // is kept in sessionStorage so it survives page loads inside the prototype.
 // The tester link also passes the tester's language (&ftl=en|id) for the task bar,
-// and the test id (&ftt=) for pages that host any test, like the StudyNook sample.
+// and the session's test id (&ftt=). The link's test wins over the page's own
+// data-firsttest, so a stale script tag (from an older test) can't send the tester to
+// the wrong task or feedback page; a page that hosts any test (StudyNook) relies on it.
 
 import { isLang, type Lang } from "./i18n";
 import type { EventTarget as FtTarget, TestEvent } from "./types";
@@ -18,6 +20,9 @@ export const UI_ATTR = "data-firsttest-ui";
  * The session's test then comes from the tester link (&ftt=<testId>), not from the page.
  */
 export const ANY_TEST = "*";
+
+/** target.tag for clicks inside a contenteditable editor (not a real tag name) */
+export const EDITOR_TAG = "editor";
 
 const KEY = "firsttest.rec.v1";
 const ENDED_KEY = "firsttest.ended.v1";
@@ -44,7 +49,9 @@ export interface RecState {
   lastUrl: string;
   /** the tester's language for the task bar (?ftl=); sessions stored before it existed read as "en" */
   lang?: Lang;
-  /** started on a page that hosts any test (data-firsttest="*"); only such pages resume it */
+  /** data-firsttest of the page it started on: only pages with the same value resume it */
+  host?: string;
+  /** sessions stored before `host` existed: started on a page that hosts any test */
   anyTest?: boolean;
 }
 
@@ -137,6 +144,16 @@ function textOf(n: Element): string {
       n.getAttribute("name") ||
       `${tag}${n.getAttribute("type") ? `[${n.getAttribute("type")}]` : ""}`
     );
+  // rich-text editors (contenteditable) hold what the tester typed: name the editor, never its text
+  if (n instanceof HTMLElement && n.isContentEditable) {
+    const editor = n.closest("[contenteditable]");
+    return (
+      editor?.getAttribute("aria-label") ||
+      editor?.getAttribute("aria-placeholder") ||
+      editor?.getAttribute("data-placeholder") ||
+      "text editor"
+    );
+  }
   const raw =
     n.getAttribute("aria-label") ||
     (n instanceof HTMLImageElement ? n.alt : "") ||
@@ -177,6 +194,9 @@ function selectorOf(n: Element): string {
 export function describe(el: Element): FtTarget {
   const hit = el.closest(INTERACTIVE);
   const node = hit ?? el;
+  // a click into a rich-text editor places the cursor: a working control, recorded like a text field
+  if (node instanceof HTMLElement && node.isContentEditable)
+    return { tag: EDITOR_TAG, text: textOf(node), selector: selectorOf(node), interactive: true };
   const interactive = !!hit || getComputedStyle(node).cursor === "pointer";
   return { tag: node.tagName.toLowerCase(), text: textOf(node), selector: selectorOf(node), interactive };
 }
@@ -192,15 +212,14 @@ const now = () => (state ? Date.now() - state.startedAt : 0);
 /**
  * Start a session when the page was opened with ?ft=<sessionId>, or resume the
  * one already running in this tab. Returns true when recording should run.
- * testId is the page's own test, or ANY_TEST for a page that hosts any test.
+ * pageTest is the page's own data-firsttest: a test id, or ANY_TEST.
  */
-export function init(testId: string): boolean {
+export function init(pageTest: string): boolean {
   load();
   const params = new URL(window.location.href).searchParams;
   const ft = params.get("ft");
-  const any = testId === ANY_TEST;
-  // a shared page learns the test from the tester link; without it there is nothing to record
-  const owner = any ? params.get("ftt") : testId;
+  // the tester link names the session's test; older links without it fall back to the page's
+  const owner = params.get("ftt") || (pageTest === ANY_TEST ? null : pageTest);
   if (ft && owner && state?.sessionId !== ft && !endedIds().includes(ft)) {
     const url = cleanUrl();
     const ftl = params.get("ftl");
@@ -212,11 +231,17 @@ export function init(testId: string): boolean {
       sent: 0,
       lastUrl: url,
       lang: isLang(ftl) ? ftl : "en",
-      ...(any ? { anyTest: true } : {}),
+      host: pageTest,
     });
   }
-  if (!state) return false;
-  return any ? !!state.anyTest : state.testId === testId;
+  return resumesOn(state, pageTest);
+}
+
+/** Does this tab's session belong on a page whose script says data-firsttest=pageTest? */
+export function resumesOn(s: RecState | null, pageTest: string): boolean {
+  if (!s) return false;
+  const host = s.host ?? (s.anyTest ? ANY_TEST : s.testId);
+  return host === pageTest;
 }
 
 let lastMutationAt = 0;

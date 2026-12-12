@@ -21,7 +21,8 @@ export const HESITATION_MS = 8000;
 const labelOf = (e: TestEvent) =>
   e.target?.text?.trim() || e.target?.selector || e.target?.tag || "page";
 
-const TEXT_FIELDS = new Set(["input", "textarea", "select"]);
+/** clicks here select text or place the cursor; "editor" = inside a contenteditable (lib/recorder.ts) */
+const TEXT_FIELDS = new Set(["input", "textarea", "select", "editor"]);
 
 /** ≥3 clicks within 1 s inside a 40 px radius of the first click.
  *  Clicks in text fields are left out: a triple-click there selects text, it is not frustration. */
@@ -157,6 +158,20 @@ export function roundMetrics(
     hesitationsPerTester: round1(sum((a) => a.hesitations.length) / n),
     avgEase: ratings.length ? round1(ratings.reduce((a, b) => a + b, 0) / ratings.length) : null,
   };
+}
+
+/** a session still open this long with nothing recorded did not get the script (events flush within ~10 s) */
+const SILENT_AFTER_MS = 2 * 60 * 1000;
+
+/**
+ * Sessions that never sent a single event: the tester opened the link, but the
+ * prototype page did not load the script, so they saw no task bar. Counted only
+ * when nobody in the round was recorded, so one tester closing the tab early
+ * doesn't raise the alarm.
+ */
+export function silentSessions(round: Session[], now: number): number {
+  if (round.some((s) => s.events.length > 0)) return 0;
+  return round.filter((s) => s.outcome !== "in_progress" || now - Date.parse(s.startedAt) > SILENT_AFTER_MS).length;
 }
 
 /** The page a URL belongs to: query strings dropped (one page, many dates/ids), hash routes (#/…) kept. */

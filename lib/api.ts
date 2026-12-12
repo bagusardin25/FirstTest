@@ -162,7 +162,7 @@ export async function getTest(id: string, key: string, you?: string): Promise<Te
   await wait(500);
   const s = getStored(id);
   if (!s) throw new ApiError("Test not found", 404);
-  if (s.ownerKey !== key) throw new ApiError("This dashboard link is missing its private key.", 403);
+  if (s.ownerKey !== key) throw new ApiError("The private key in this dashboard link is missing or wrong.", 403);
   if (id === SAMPLE_TEST_ID) return sampleDetail(s.test, s.rounds, s.sessions, you);
   return toDetail(s);
 }

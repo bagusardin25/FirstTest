@@ -21,6 +21,14 @@ describe("iteration log export", () => {
     const md = iterationMarkdown(detail([...sampleSessions, visitor]));
     expect(md).toContain("from 10 fixture sessions (not real testers) plus 1 session recorded from visitors trying the sample.");
   });
+  it("doesn't compare against a round that has no testers yet", () => {
+    const rounds = [...sampleRounds, { number: 3, startedAt: "2026-12-11T08:00:00.000Z", changeNote: "Bigger slots." }];
+    const md = iterationMarkdown({ test: sampleTest, rounds, sessions: sampleSessions, ...buildDetail(sampleSessions, rounds) });
+    const last = md.slice(md.indexOf("### Round 2 → Round 3"));
+    expect(last).toContain("_Round 3 has no testers yet, so there is nothing to compare._");
+    expect(last).not.toContain("0/0");
+    expect(last).toContain("**What we changed:** Bigger slots.");
+  });
 });
 
 describe("iteration log export in Bahasa Indonesia", () => {

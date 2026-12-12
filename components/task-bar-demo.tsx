@@ -50,35 +50,65 @@ const COPY: Record<Lang, typeof en> = {
 export function TaskBarDemo({ task }: { task: string }) {
   const t = COPY[useLang()];
   const box = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  /** when the clock started: as soon as any part of the demo is on screen, or on the first touch */
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const [endedMs, setEndedMs] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>("running");
   const [outcome, setOutcome] = useState<"success" | "gave_up">("success");
-  const [elapsed, setElapsed] = useState(0);
   const [ease, setEase] = useState<number | null>(null);
+  const start = () => setStartedAt((s) => s ?? Date.now());
+  /** fallback start: a browser that never reports the demo as visible (hidden tab) still gets a real time */
+  const mountedAt = useRef(0);
+  useEffect(() => {
+    mountedAt.current = Date.now();
+  }, []);
 
-  // start the clock when the demo scrolls into view, so it doesn't read 03:12
+  // start the clock when the demo scrolls into view, so it doesn't read 03:12;
+  // any visible part counts, so the buttons can't be pressed before the clock runs
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setVisible(true), { threshold: 0.4 });
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setStartedAt((s) => s ?? Date.now()), {
+      threshold: 0,
+    });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!visible || phase !== "running") return;
-    const iv = setInterval(() => setElapsed((e) => e + 1000), 1000);
-    return () => clearInterval(iv);
-  }, [visible, phase]);
+    if (startedAt === null || phase !== "running") return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const iv = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(iv);
+    };
+  }, [startedAt, phase]);
+
+  // real time, not ticks: pressing a button half a second in still reads 00:00, but never "before it started"
+  const elapsed = endedMs ?? (startedAt === null ? 0 : Math.max(0, now - startedAt));
+  function stop() {
+    const at = Date.now();
+    setEndedMs(at - (startedAt ?? mountedAt.current));
+  }
 
   function reset() {
     setPhase("running");
-    setElapsed(0);
+    setEndedMs(null);
+    setStartedAt(Date.now());
+    setNow(Date.now());
     setEase(null);
   }
 
   return (
-    <div ref={box} className="rounded-xl border border-dashed border-line-strong/60 bg-canvas p-4">
+    <div
+      ref={box}
+      onPointerEnter={start}
+      onFocusCapture={start}
+      className="rounded-xl border border-dashed border-line-strong/60 bg-canvas p-4"
+    >
       <div className="flex min-h-36 flex-col justify-center" aria-live="polite">
         {phase === "running" && (
           <p className="text-center text-sm text-muted">
@@ -134,10 +164,12 @@ export function TaskBarDemo({ task }: { task: string }) {
         task={task}
         elapsedMs={elapsed}
         onDone={() => {
+          stop();
           setOutcome("success");
           setPhase("rate");
         }}
         onGiveUp={() => {
+          stop();
           setOutcome("gave_up");
           setPhase("result");
         }}

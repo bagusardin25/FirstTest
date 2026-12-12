@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowRight, CircleAlert, ShieldCheck } from "lucide-react";
+import { ArrowRight, CircleAlert, ShieldCheck, Undo2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { LangSwitch, useLang } from "@/components/lang";
 import { Logo } from "@/components/site";
 import { Button, ButtonLink, Card, Field, Input, SampleBadge, Skeleton } from "@/components/ui/primitives";
-import { ApiError, getPublicTest, startSession, USE_MOCK } from "@/lib/api";
+import { ApiError, endSession, getPublicTest, startSession, USE_MOCK } from "@/lib/api";
 import type { Lang } from "@/lib/i18n";
+import { clearStarted, markStarted, readStarted, type Started } from "@/lib/tester-return";
 import type { PublicTest } from "@/lib/types";
 import { Tape } from "@/components/ui/tape";
 
@@ -33,6 +34,11 @@ const en = {
   preview:
     "Preview build: recording on prototypes hosted elsewhere isn’t live yet, so “Start” skips straight to the feedback screen.",
   couldNotStart: "Could not start the test.",
+  backTitle: "Back from the prototype?",
+  backBody:
+    "If you didn’t see the FirstTest task bar at the bottom of the page, the builder’s script isn’t set up there yet. You can end the task here and still leave feedback.",
+  endHere: "End the task here",
+  backToPrototype: "Back to the prototype",
   /** server messages this page can show, by their English text */
   server: {} as Record<string, string>,
 };
@@ -60,6 +66,11 @@ const COPY: Record<Lang, typeof en> = {
     preview:
       "Versi pratinjau: perekaman di prototipe yang di-hosting di tempat lain belum aktif, jadi “Mulai” langsung lompat ke layar masukan.",
     couldNotStart: "Tes tidak bisa dimulai.",
+    backTitle: "Kembali dari prototipe?",
+    backBody:
+      "Kalau bar tugas FirstTest tidak muncul di bagian bawah halaman, script pembuatnya belum terpasang di sana. Kamu tetap bisa mengakhiri tugas di sini dan memberi masukan.",
+    endHere: "Akhiri tugas di sini",
+    backToPrototype: "Kembali ke prototipe",
     server: {
       "Test not found": "Tes tidak ditemukan.",
       "Something went wrong on our side.": "Ada masalah di sisi kami.",
@@ -87,6 +98,32 @@ export default function TesterIntroPage() {
   const [error, setError] = useState<{ status: number; message?: string } | null>(null);
   const [name, setName] = useState("");
   const [starting, setStarting] = useState(false);
+  /** this tab started a session for this test and came back here: maybe no task bar showed up */
+  const [back, setBack] = useState<Started | null>(null);
+  const [ending, setEnding] = useState(false);
+
+  useEffect(() => {
+    const check = () => {
+      setStarting(false); // the Back button can restore this page mid-"starting"
+      setBack(readStarted(id));
+    };
+    const first = setTimeout(check, 0);
+    const onShow = (e: PageTransitionEvent) => e.persisted && check();
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      clearTimeout(first);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [id]);
+
+  async function endHere() {
+    if (!back || ending) return;
+    setEnding(true);
+    // left early: the session counts as a tester who did not finish; no-op if it already ended
+    await endSession(back.sessionId, { outcome: "abandoned" }).catch(() => {});
+    clearStarted();
+    router.push(`/go/${id}/done?session=${back.sessionId}&outcome=abandoned`);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -114,6 +151,7 @@ export default function TesterIntroPage() {
         // test id, for a shared sample prototype that hosts any test (StudyNook)
         const u = new URL(r.startUrl, window.location.href);
         u.search = `${u.search ? `${u.search}&` : "?"}ftl=${lang}&ftt=${encodeURIComponent(test.id)}`;
+        markStarted({ testId: test.id, sessionId: r.sessionId, at: Date.now() });
         // a full page load, exactly like opening someone's prototype on another site
         window.location.assign(u.href);
       }
@@ -153,6 +191,22 @@ export default function TesterIntroPage() {
           </div>
         ) : (
           <div className="stagger mt-10">
+            {back && !starting && (
+              <Card className="mb-6 border-pause/40 bg-pause-soft p-5" role="status">
+                <p className="flex items-center gap-2 font-medium">
+                  <Undo2 className="size-4 text-pause" aria-hidden /> {t.backTitle}
+                </p>
+                <p className="mt-1.5 text-sm text-ink-soft">{t.backBody}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button size="sm" onClick={endHere} loading={ending}>
+                    {t.endHere}
+                  </Button>
+                  <ButtonLink href={test.prototypeUrl} size="sm" variant="secondary">
+                    {t.backToPrototype}
+                  </ButtonLink>
+                </div>
+              </Card>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-ink-soft">
                 <span className="font-medium text-ink">{test.builderName}</span>{t.askedYou}

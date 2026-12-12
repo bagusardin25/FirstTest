@@ -3,6 +3,7 @@ import Link from "next/link";
 import { RoundCompare } from "@/components/round-compare";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { TaskBarDemo } from "@/components/task-bar-demo";
+import { RealRounds } from "@/components/real-rounds";
 import { TestingLog } from "@/components/testing-log";
 import { ButtonLink, Card, SampleBadge } from "@/components/ui/primitives";
 import { Tape, TapeStrip } from "@/components/ui/tape";
@@ -73,7 +74,7 @@ const en = {
   cousins:
     "Closer cousins are research platforms like Maze and Lyssna: full suites with accounts, participant panels and Figma prototype tests. FirstTest is the small version for the week before demo day — free, no account, one task on the prototype you already built, with the Round 1 → Round 2 comparison and the write-up built in.",
   expTape: "Experiment 01",
-  expBadge: "2 rounds run · AI QA only",
+  expBadge: "Rounds 1–2 · AI QA smoke test",
   expTitle: "FirstTest, tested with FirstTest",
   expQuestionLabel: "Question",
   expQuestion: "Can you set up a test on a phone without getting stuck — and where does it trip?",
@@ -85,7 +86,7 @@ const en = {
   expCols: ["Round", "Finished", "Submits", "Ease", "Time"],
   expRounds: ["Round 1", "Round 2 · fixed"],
   expNote:
-    "Run on 12 Dec 2026 by an AI QA assistant on a phone-sized screen (tester name “AI QA run”) — one session per round, not outside users. Its times include the agent’s own delays, so read the time column as a rough signal. Round 2 repeated the same input after the fix, so it confirms the fixes rather than testing new people. Finished, ease and time come from FirstTest’s exported Iteration Log; submits are counted from the recorded events. The four findings are rows 06–09 of the build log above.",
+    "Run on 12 Dec 2026 by an AI QA assistant on a phone-sized screen (tester name “AI QA run”) — one session per round, not outside users. Its times include the agent’s own delays, so read the time column as a rough signal. Round 2 repeated the same input after the fix, so it confirms the fixes rather than testing new people. Finished, ease and time come from FirstTest’s exported Iteration Log; submits are counted from the recorded events. The four findings are rows 06–09 of the build log above. Rounds 3–5, with friends, are under “Real testers” at the top.",
   limitsTitle: "Honest limits",
   limitVideo: "No screen video or heatmap images — clicks, pages and timing only.",
   /** text around the two code samples: before `?q=…`, between, after `?q` */
@@ -142,7 +143,7 @@ const COPY: Record<Lang, typeof en> = {
     cousins:
       "Pembanding yang lebih dekat adalah platform riset seperti Maze dan Lyssna: paket lengkap dengan akun, panel partisipan, dan tes prototipe Figma. FirstTest versi kecilnya, untuk seminggu sebelum demo day. Gratis, tanpa akun, satu tugas di prototipe yang sudah kamu buat — perbandingan Ronde 1 → Ronde 2 dan laporan tertulisnya sudah termasuk.",
     expTape: "Eksperimen 01",
-    expBadge: "2 ronde dijalankan · hanya AI QA",
+    expBadge: "Ronde 1–2 · uji cepat AI QA",
     expTitle: "FirstTest, dites pakai FirstTest",
     expQuestionLabel: "Pertanyaan",
     expQuestion: "Bisakah kamu membuat tes lewat HP tanpa tersangkut — dan di bagian mana kamu tersandung?",
@@ -154,7 +155,7 @@ const COPY: Record<Lang, typeof en> = {
     expCols: ["Ronde", "Selesai", "Submit", "Kemudahan", "Waktu"],
     expRounds: ["Ronde 1", "Ronde 2 · diperbaiki"],
     expNote:
-      "Dijalankan pada 12 Des 2026 oleh asisten AI QA di layar seukuran HP (nama penguji “AI QA run”) — satu sesi per ronde, bukan pengguna dari luar. Waktunya ikut menghitung jeda dari agen itu sendiri, jadi anggap kolom waktu sebagai gambaran kasar saja. Ronde 2 mengulang input yang sama setelah perbaikan, jadi ronde ini memastikan perbaikannya bekerja, bukan menguji orang baru. Selesai, kemudahan, dan waktu diambil dari Log iterasi FirstTest yang diekspor; jumlah submit dihitung dari event yang terekam. Keempat temuan ini adalah baris 06–09 di log pembuatan di atas.",
+      "Dijalankan pada 12 Des 2026 oleh asisten AI QA di layar seukuran HP (nama penguji “AI QA run”) — satu sesi per ronde, bukan pengguna dari luar. Waktunya ikut menghitung jeda dari agen itu sendiri, jadi anggap kolom waktu sebagai gambaran kasar saja. Ronde 2 mengulang input yang sama setelah perbaikan, jadi ronde ini memastikan perbaikannya bekerja, bukan menguji orang baru. Selesai, kemudahan, dan waktu diambil dari Log iterasi FirstTest yang diekspor; jumlah submit dihitung dari event yang terekam. Keempat temuan ini adalah baris 06–09 di log pembuatan di atas. Ronde 3–5 bersama teman ada di bagian “Penguji sungguhan” di atas.",
     limitsTitle: "Batasan, apa adanya",
     limitVideo: "Tidak ada video layar atau gambar heatmap — hanya klik, halaman, dan waktu.",
     limitQuery: [
@@ -250,6 +251,9 @@ export default async function Home() {
           </Card>
         </section>
         </div>
+
+        {/* Real people testing FirstTest with FirstTest: the strongest evidence, right after the hero */}
+        <RealRounds />
 
         {/* How it works: one numbered sequence, real artifacts instead of icon cards */}
         <section className="border-t border-line bg-surface">

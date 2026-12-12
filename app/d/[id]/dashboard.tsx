@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleAlert, FileText, Link2, Plus, RotateCw } from "lucide-react";
+import { ArrowRight, CircleAlert, FileText, Link2, Plus, RotateCw, Unplug } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { StuckPointList, FixList } from "@/components/findings";
@@ -12,7 +12,7 @@ import { useTestDetail } from "@/components/use-test-detail";
 import { links, startRound, USE_MOCK } from "@/lib/api";
 import { cn, delta, fmtDuration, fmtPct } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
-import { heuristicFixes } from "@/lib/metrics";
+import { heuristicFixes, silentSessions } from "@/lib/metrics";
 import { deltaIn } from "@/lib/report";
 import type { RoundMetrics, TestDetail } from "@/lib/types";
 
@@ -49,6 +49,9 @@ const en = {
   created: "✓ Test created",
   scriptFirst: "First, check the script tag is on your prototype — without it, nothing is recorded.",
   sendLink: "Send your tester link to five people",
+  silentTitle: "FirstTest hasn’t heard from your prototype",
+  silentBody: (n: number) =>
+    `${n} ${n === 1 ? "tester" : "testers"} opened your link in this round, but no clicks or pages came back, so they saw no task bar. Check that the script tag is on the page your link opens (just before </body>), publish again, then try the tester link yourself.`,
   appearSoon: "Sessions appear here a few seconds after each tester finishes.",
   measures: "This round measures your change: ",
   testerLink: "Tester link",
@@ -119,6 +122,9 @@ const COPY: Record<Lang, typeof en> = {
     created: "✓ Tes sudah dibuat",
     scriptFirst: "Pastikan dulu script tag sudah terpasang di prototipemu — tanpa itu, tidak ada yang terekam.",
     sendLink: "Kirim link penguji ke lima orang",
+    silentTitle: "FirstTest belum menerima apa pun dari prototipemu",
+    silentBody: (n) =>
+      `${n} penguji sudah membuka linkmu di ronde ini, tapi tidak ada klik atau halaman yang masuk, jadi mereka tidak melihat bar tugas. Pastikan tag script ada di halaman yang dibuka link itu (tepat sebelum </body>), publish ulang, lalu coba link penguji sendiri.`,
     appearSoon: "Sesi muncul di sini beberapa detik setelah tiap penguji selesai.",
     measures: "Ronde ini mengukur perubahanmu: ",
     testerLink: "Link penguji",
@@ -183,6 +189,22 @@ function Metric({
       </dd>
     </div>
   );
+}
+
+function emptyRound(roundNumber: number): RoundMetrics {
+  return {
+    roundNumber,
+    testers: 0,
+    finished: 0,
+    gaveUp: 0,
+    missedGoal: 0,
+    successRate: 0,
+    medianTimeMs: null,
+    rageClicksPerTester: 0,
+    deadClicksPerTester: 0,
+    hesitationsPerTester: 0,
+    avgEase: null,
+  };
 }
 
 function MetricsRow({ m, prev }: { m: RoundMetrics; prev?: RoundMetrics }) {
@@ -343,7 +365,9 @@ function Results({
   const [panel, setPanel] = useState(false);
   const { testerLink } = links(test.id, ownerKey);
 
-  const m = metricsByRound.find((x) => x.roundNumber === selected) ?? metricsByRound[0];
+  // a round that just started isn't in the data until the reload lands: show it empty,
+  // not as another round (that read "Round 1 → Round 1" for a moment)
+  const m = metricsByRound.find((x) => x.roundNumber === selected) ?? emptyRound(selected);
   const prev = metricsByRound.find((x) => x.roundNumber === selected - 1);
   const round = rounds.find((r) => r.number === selected);
   const roundSessions = sessions.filter((s) => s.roundNumber === selected);
@@ -358,6 +382,17 @@ function Results({
   );
   const scale = Math.max(30000, ...analyses.map((a) => a.durationMs)) * 1.04;
   const byId = new Map(analyses.map((a) => [a.sessionId, a]));
+  const [loadedAt] = useState(() => Date.now());
+  const silent = silentSessions(sessions.filter((s) => s.roundNumber === selected), loadedAt);
+  const silentNote = silent > 0 && (
+    <div className="flex gap-3 rounded-xl border border-pause/40 bg-pause-soft p-4" role="status">
+      <Unplug className="mt-0.5 size-5 shrink-0 text-pause" aria-hidden />
+      <div>
+        <p className="font-medium">{t.silentTitle}</p>
+        <p className="mt-1 text-sm text-ink-soft">{t.silentBody(silent)}</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="stagger grid gap-5">
@@ -424,8 +459,11 @@ function Results({
         })}
       </div>
 
+      {m.testers > 0 && silentNote}
+
       {m.testers === 0 ? (
         <Card className="grid gap-5 p-6 sm:p-8">
+          {silentNote}
           <div>
             <Tape as="p">{created && selected === 1 ? t.created : t.noTestersYet(selected)}</Tape>
             <h2 className="mt-3 text-xl font-semibold">{t.sendLink}</h2>

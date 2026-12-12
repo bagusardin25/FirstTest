@@ -28,8 +28,8 @@ export function LiveTaskBar({ testId: pageTest }: { testId: string }) {
   const [elapsed, setElapsed] = useState(0);
   const [ended, setEnded] = useState<{ outcome: rec.Finish; label: string; ms: number } | null>(null);
 
-  const active = !!session && (pageTest === rec.ANY_TEST ? !!session.anyTest : session.testId === pageTest);
-  const testId = active ? session.testId : pageTest;
+  const active = rec.resumesOn(session, pageTest);
+  const testId = active && session ? session.testId : pageTest;
 
   // start (?ft=…) or resume this tab's tester session
   useEffect(() => {
