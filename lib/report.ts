@@ -2,6 +2,7 @@
 // "What we learned" section.
 import { delta, fmtDuration, fmtPct } from "./format";
 import type { Lang } from "./i18n";
+import { previousWithTesters } from "./metrics";
 import type { RoundMetrics, StuckPoint, TestDetail } from "./types";
 
 function row(label: string, a: string, b: string, d: string) {
@@ -109,6 +110,7 @@ const mdEn = {
     return `- ${p.testers} of ${of} testers ${what} (${p.url})`;
   },
   changed: (note: string) => `**What we changed:** ${note}`,
+  changedBefore: (round: number, note: string) => `**What we changed before Round ${round}:** ${note}`,
   oneRound: `_Only one round so far. Start Round 2 after your first fix to see the change._`,
   waiting: (round: number) => `_Round ${round} has no testers yet, so there is nothing to compare._`,
   footer: `Raw session timelines and timestamps are in the FirstTest dashboard.`,
@@ -141,6 +143,7 @@ const MD: Record<Lang, typeof mdEn> = {
       return `- ${p.testers} dari ${of} penguji ${what} (${p.url})`;
     },
     changed: (note) => `**Yang kami ubah:** ${note}`,
+    changedBefore: (round, note) => `**Yang kami ubah sebelum Ronde ${round}:** ${note}`,
     oneRound: `_Baru ada satu ronde. Mulai Ronde 2 setelah perbaikan pertamamu untuk melihat perubahannya._`,
     waiting: (round) => `_Ronde ${round} belum punya penguji, jadi belum ada yang bisa dibandingkan._`,
     footer: `Timeline mentah tiap sesi beserta waktunya ada di dashboard FirstTest.`,
@@ -161,9 +164,12 @@ export function iterationMarkdown(detail: TestDetail, lang: Lang = "en"): string
   lines.push("");
 
   for (let i = 1; i < metricsByRound.length; i++) {
-    const a = metricsByRound[i - 1];
     const b = metricsByRound[i];
-    const r = rounds.find((x) => x.number === b.roundNumber);
+    // a round nobody tested in the middle is folded into the next round that had testers
+    if (b.testers === 0 && i < metricsByRound.length - 1) continue;
+    const a = previousWithTesters(metricsByRound, b.roundNumber) ?? metricsByRound[i - 1];
+    // every change made since a, including in a skipped empty round
+    const notes = rounds.filter((x) => x.number > a.roundNumber && x.number <= b.roundNumber && x.changeNote);
     lines.push(t.roundPair(a.roundNumber, b.roundNumber));
     lines.push("");
     if (b.testers === 0) {
@@ -181,8 +187,8 @@ export function iterationMarkdown(detail: TestDetail, lang: Lang = "en"): string
       for (const p of before) lines.push(t.stuck(p, a.testers));
       lines.push("");
     }
-    if (r?.changeNote) {
-      lines.push(t.changed(r.changeNote));
+    for (const r of notes) {
+      lines.push(notes.length === 1 ? t.changed(r.changeNote!) : t.changedBefore(r.number, r.changeNote!));
       lines.push("");
     }
   }

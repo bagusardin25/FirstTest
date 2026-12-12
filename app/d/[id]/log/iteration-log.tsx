@@ -9,6 +9,7 @@ import { Button, ButtonLink, Card, CopyButton, SampleBadge, Skeleton } from "@/c
 import { useTestDetail } from "@/components/use-test-detail";
 import { fmtDuration, fmtTime } from "@/lib/format";
 import { LOCALE, type Lang } from "@/lib/i18n";
+import { previousWithTesters } from "@/lib/metrics";
 import { iterationMarkdown } from "@/lib/report";
 import { Tape } from "@/components/ui/tape";
 
@@ -108,7 +109,7 @@ export function IterationLog({ id, ownerKey }: { id: string; ownerKey: string })
         <ol className="ruled-paper relative grid content-start gap-6 border-l border-line pl-6">
           {rounds.map((r, i) => {
             const m = metricsByRound.find((x) => x.roundNumber === r.number);
-            const prev = metricsByRound.find((x) => x.roundNumber === r.number - 1);
+            const prev = previousWithTesters(metricsByRound, r.number);
             const count = sessions.filter((s) => s.roundNumber === r.number).length;
             return (
               <li key={r.number} className="relative">

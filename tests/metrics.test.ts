@@ -6,6 +6,7 @@ import {
   detectRageClicks,
   median,
   pagePath,
+  previousWithTesters,
   silentSessions,
   stuckPoints,
 } from "@/lib/metrics";
@@ -245,5 +246,14 @@ describe("a missed_goal session saved before the fix (ended with a giveup event)
     expect(sessionSteps(legacy, a).at(-1)).toMatchObject({ kind: "done", text: "Pressed “I’m done” before the success page" });
     // the wait on the finish line before pressing "I'm done" is not a hesitation
     expect(a.hesitations.map((h) => h.nextLabel)).not.toContain("gave up");
+  });
+});
+
+describe("which round a round is compared with", () => {
+  const m = (roundNumber: number, testers: number) => ({ ...buildDetail([], []).metricsByRound[0], roundNumber, testers }) as never;
+  it("skips a round nobody tested", () => {
+    const rounds = [m(5, 4), m(6, 0), m(7, 3)];
+    expect(previousWithTesters(rounds, 7)?.roundNumber).toBe(5);
+    expect(previousWithTesters(rounds, 5)).toBeUndefined();
   });
 });

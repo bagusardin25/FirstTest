@@ -184,6 +184,17 @@ export function silentSessions(round: Session[], now: number): number {
   return round.filter((s) => s.outcome !== "in_progress" || now - Date.parse(s.startedAt) > SILENT_AFTER_MS).length;
 }
 
+/**
+ * What a round is compared with: the latest earlier round that had testers.
+ * A round nobody tested (e.g. one started and replaced the same day) is skipped, so
+ * Round 7 is compared with Round 5, not with an empty Round 6 ("0/0 → 2/3").
+ */
+export function previousWithTesters(metrics: RoundMetrics[], round: number): RoundMetrics | undefined {
+  return metrics
+    .filter((m) => m.roundNumber < round && m.testers > 0)
+    .sort((a, b) => b.roundNumber - a.roundNumber)[0];
+}
+
 /** The page a URL belongs to: query strings dropped (one page, many dates/ids), hash routes (#/…) kept. */
 export function pagePath(url: string): string {
   const hashAt = url.indexOf("#");

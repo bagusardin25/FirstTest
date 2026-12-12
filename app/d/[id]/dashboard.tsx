@@ -12,7 +12,7 @@ import { useTestDetail } from "@/components/use-test-detail";
 import { links, startRound, USE_MOCK } from "@/lib/api";
 import { cn, delta, fmtDuration, fmtPct } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
-import { heuristicFixes, silentSessions } from "@/lib/metrics";
+import { heuristicFixes, previousWithTesters, silentSessions } from "@/lib/metrics";
 import { deltaIn } from "@/lib/report";
 import type { RoundMetrics, TestDetail } from "@/lib/types";
 
@@ -368,7 +368,7 @@ function Results({
   // a round that just started isn't in the data until the reload lands: show it empty,
   // not as another round (that read "Round 1 → Round 1" for a moment)
   const m = metricsByRound.find((x) => x.roundNumber === selected) ?? emptyRound(selected);
-  const prev = metricsByRound.find((x) => x.roundNumber === selected - 1);
+  const prev = previousWithTesters(metricsByRound, selected);
   const round = rounds.find((r) => r.number === selected);
   const roundSessions = sessions.filter((s) => s.roundNumber === selected);
   const points = stuckPoints.filter((p) => p.roundNumber === selected).slice(0, 6);
