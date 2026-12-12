@@ -6,6 +6,7 @@ import {
   detectRageClicks,
   median,
   pagePath,
+  silentSessions,
   stuckPoints,
 } from "@/lib/metrics";
 import { sessionSteps } from "@/lib/steps";
@@ -189,5 +190,38 @@ describe("“I’m done” before the success page (missed_goal)", () => {
     const steps = sessionSteps(ss[1], as[1]);
     expect(steps.at(-1)).toMatchObject({ kind: "done", text: "Pressed “I’m done” before the success page" });
     expect(sessionSteps(ss[0], as[0]).at(-1)?.text).toBe("Finished the task");
+  });
+});
+
+describe("a prototype that never loaded the script (silent sessions)", () => {
+  const now = Date.parse("2026-12-12T10:10:00Z");
+  const s = (id: string, startedAt: string, outcome: Session["outcome"], events: TestEvent[] = []): Session => ({
+    id,
+    testId: "t",
+    roundNumber: 1,
+    device: "desktop",
+    startedAt,
+    outcome,
+    events,
+  });
+  it("counts testers who opened the link but sent nothing back", () => {
+    const round = [s("a", "2026-12-12T10:00:00Z", "in_progress"), s("b", "2026-12-12T10:01:00Z", "abandoned")];
+    expect(silentSessions(round, now)).toBe(2);
+  });
+  it("waits for a session that only just started", () => {
+    expect(silentSessions([s("a", "2026-12-12T10:09:30Z", "in_progress")], now)).toBe(0);
+  });
+  it("stays quiet once anyone in the round was recorded", () => {
+    const round = [s("a", "2026-12-12T10:00:00Z", "in_progress"), s("b", "2026-12-12T10:00:00Z", "success", [{ t: 0, type: "start", url: "/" }])];
+    expect(silentSessions(round, now)).toBe(0);
+  });
+});
+
+describe("clicks inside a rich-text editor", () => {
+  const editor: EventTarget = { tag: "editor", text: "Notes", selector: "main > div", interactive: true };
+  it("selecting text with a triple-click is not rage, and placing the cursor is not a dead click", () => {
+    const burst = [click(1000, editor), click(1200, editor), click(1400, editor)];
+    expect(detectRageClicks(burst)).toHaveLength(0);
+    expect(detectDeadClicks(burst)).toHaveLength(0);
   });
 });

@@ -117,7 +117,7 @@ async function loadTest(id: string) {
 
 async function loadOwned(id: string, key: string) {
   const row = await loadTest(id);
-  if (!key || row.owner_key_hash !== hashKey(key)) throw new HttpError(403, "This dashboard link is missing its private key.");
+  if (!key || row.owner_key_hash !== hashKey(key)) throw new HttpError(403, "The private key in this dashboard link is missing or wrong.");
   return row;
 }
 

@@ -7,7 +7,9 @@
 // page (they usually want to see what they made) until they choose to give feedback.
 // "I'm done" pressed anywhere else, on a test that has a success page, is recorded
 // as missed_goal: the tester thought they were done, which the builder needs to see.
-// data-firsttest="*" (the StudyNook sample) hosts any test: the tester link names it.
+// The tester link names the session's test (&ftt=), which wins over this page's own
+// data-firsttest: a stale script tag still shows the right task and feedback page.
+// data-firsttest="*" (the StudyNook sample) hosts any test.
 import { redactUrl } from "../lib/url";
 import * as rec from "../lib/recorder";
 import type { TestEvent } from "../lib/types";
@@ -18,8 +20,17 @@ type Outcome = rec.Finish;
 const FEEDBACK_KEY = "firsttest.feedback.v1";
 const FEEDBACK_TTL_MS = 30 * 60 * 1000;
 const FOLD_KEY = "firsttest.fold.v1";
-/** any: saved on a page that hosts any test (data-firsttest="*"), so only such a page shows it again */
-type Pending = { testId: string; href: string; task: string; ms: number; at: number; lang: "en" | "id"; any?: boolean };
+/** host: data-firsttest of the page it was saved on; only such a page shows it again (any: older saves on "*") */
+type Pending = {
+  testId: string;
+  href: string;
+  task: string;
+  ms: number;
+  at: number;
+  lang: "en" | "id";
+  host?: string;
+  any?: boolean;
+};
 
 const COPY = {
   en: {
@@ -154,7 +165,7 @@ function boot() {
             ms: r.durationMs,
             at: Date.now(),
             lang,
-            any: pageTest === rec.ANY_TEST,
+            host: pageTest,
           });
           ui.finished(href, r.durationMs);
           return;
@@ -180,7 +191,8 @@ function boot() {
 function pendingFeedback(pageTest: string): Pending | null {
   try {
     const p = JSON.parse(sessionStorage.getItem(FEEDBACK_KEY) ?? "null") as Pending | null;
-    const mine = pageTest === rec.ANY_TEST ? !!p?.any : p?.testId === pageTest;
+    const host = p?.host ?? (p?.any ? rec.ANY_TEST : p?.testId);
+    const mine = !!p && host === pageTest;
     if (p && mine && Date.now() - p.at < FEEDBACK_TTL_MS) return p;
   } catch {
     /* storage blocked or bad JSON: no button */

@@ -110,6 +110,7 @@ const mdEn = {
   },
   changed: (note: string) => `**What we changed:** ${note}`,
   oneRound: `_Only one round so far. Start Round 2 after your first fix to see the change._`,
+  waiting: (round: number) => `_Round ${round} has no testers yet, so there is nothing to compare._`,
   footer: `Raw session timelines and timestamps are in the FirstTest dashboard.`,
 };
 const MD: Record<Lang, typeof mdEn> = {
@@ -141,6 +142,7 @@ const MD: Record<Lang, typeof mdEn> = {
     },
     changed: (note) => `**Yang kami ubah:** ${note}`,
     oneRound: `_Baru ada satu ronde. Mulai Ronde 2 setelah perbaikan pertamamu untuk melihat perubahannya._`,
+    waiting: (round) => `_Ronde ${round} belum punya penguji, jadi belum ada yang bisa dibandingkan._`,
     footer: `Timeline mentah tiap sesi beserta waktunya ada di dashboard FirstTest.`,
   },
 };
@@ -164,9 +166,14 @@ export function iterationMarkdown(detail: TestDetail, lang: Lang = "en"): string
     const r = rounds.find((x) => x.number === b.roundNumber);
     lines.push(t.roundPair(a.roundNumber, b.roundNumber));
     lines.push("");
-    lines.push(row("", t.roundCol(a.roundNumber, a.testers), t.roundCol(b.roundNumber, b.testers), t.change));
-    lines.push("|---|---|---|---|");
-    for (const c of compareRows(a, b, lang)) lines.push(row(c.label, c.a, c.b, c.d));
+    if (b.testers === 0) {
+      // a round that just started: "3/4 → 0/0 (0%), −75 pts" would read as a collapse
+      lines.push(t.waiting(b.roundNumber));
+    } else {
+      lines.push(row("", t.roundCol(a.roundNumber, a.testers), t.roundCol(b.roundNumber, b.testers), t.change));
+      lines.push("|---|---|---|---|");
+      for (const c of compareRows(a, b, lang)) lines.push(row(c.label, c.a, c.b, c.d));
+    }
     lines.push("");
     const before = stuckPoints.filter((p) => p.roundNumber === a.roundNumber).slice(0, 3);
     if (before.length) {

@@ -47,7 +47,7 @@ describe("pages that host any test (StudyNook)", () => {
     fakeWindow("https://firsttest.test/demo-app?ft=s1&ftl=id&ftt=newtest");
     const rec = await recorder();
     expect(rec.init(rec.ANY_TEST)).toBe(true);
-    expect(rec.getSnapshot()).toMatchObject({ testId: "newtest", lang: "id", anyTest: true, lastUrl: "/demo-app" });
+    expect(rec.getSnapshot()).toMatchObject({ testId: "newtest", lang: "id", host: "*", lastUrl: "/demo-app" });
   });
   it("records nothing without a test in the link", async () => {
     fakeWindow("https://firsttest.test/demo-app?ft=s1");
@@ -62,10 +62,33 @@ describe("pages that host any test (StudyNook)", () => {
     rec = await recorder(); // a new page load
     expect(rec.init(rec.ANY_TEST)).toBe(false);
   });
-  it("a page with its own test ignores the link's test id", async () => {
-    fakeWindow("https://shop.test/?ft=s1&ftt=other");
+});
+
+describe("a script tag from another test (stale snippet)", () => {
+  it("records for the test in the tester link, and keeps going on that site", async () => {
+    const nav = fakeWindow("https://shop.test/?ft=s1&ftt=newer");
+    let rec = await recorder();
+    expect(rec.init("older")).toBe(true);
+    expect(rec.getSnapshot()).toMatchObject({ testId: "newer", host: "older" });
+    nav.go("/cart");
+    rec = await recorder(); // next page load on the same site, no ?ft
+    expect(rec.init("older")).toBe(true);
+    expect(rec.getSnapshot()?.testId).toBe("newer");
+  });
+  it("falls back to the page's own test for links without a test id", async () => {
+    fakeWindow("https://shop.test/?ft=s1");
     const rec = await recorder();
     expect(rec.init("mine")).toBe(true);
     expect(rec.getSnapshot()?.testId).toBe("mine");
+  });
+  it("still resumes a session saved before `host` existed", async () => {
+    fakeWindow("https://firsttest.test/demo-app");
+    window.sessionStorage.setItem(
+      "firsttest.rec.v1",
+      JSON.stringify({ sessionId: "s0", testId: "t", startedAt: 0, events: [], sent: 0, lastUrl: "/demo-app", anyTest: true }),
+    );
+    const rec = await recorder();
+    expect(rec.init(rec.ANY_TEST)).toBe(true);
+    expect(rec.init("t")).toBe(false);
   });
 });
