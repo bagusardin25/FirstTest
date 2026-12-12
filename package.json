@@ -2,6 +2,7 @@
   "name": "firsttest",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "pnpm build:snippet && next dev",
     "build": "pnpm build:snippet && next build",
