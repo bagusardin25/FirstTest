@@ -1,7 +1,9 @@
 # What testing changed — evidence (12 Dec 2026, ~01:15 WIB)
 
 Backs the "What testing changed — so far" section on the landing page (`components/testing-log.tsx`).
-Who tested: the builder and an AI QA assistant (Claude Code). No outside testers yet.
+Who tested: the builder and an AI QA assistant (Claude Code). No outside testers yet **at the time of writing**.
+
+> **Superseded for testers (12 Dec, evening):** from Round 3 the builder's friends tested FirstTest. See [real-rounds-3-5.md](2026-12-12-real-rounds-3-5.md). The nine findings below are unchanged and still describe what testing changed before that. The landing section is now titled "What testing changed while building".
 
 | # | Found while testing | Changed | Where to check |
 |---|---|---|---|
