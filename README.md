@@ -204,6 +204,20 @@ On **12 Dec 2026**, before any friend tested it, we pointed FirstTest's own `/t.
 
 **Evidence:** [Experiment 01 write-up](evidence/2026-12-12-experiment-01.md) &nbsp;·&nbsp; [FirstTest's own Markdown export](evidence/2026-12-12-experiment-01-iteration-log.md) &nbsp;·&nbsp; [What testing changed (9 findings)](evidence/2026-12-12-what-testing-changed.md)
 
+## Automated end-to-end run (TestSprite AI agent)
+
+We also pointed [TestSprite](https://www.testsprite.com/), a third-party AI testing agent, at the live app (12 Dec, 20:18 WIB). It wrote and ran its own browser tests from the UI: **10 cases, 9 passed, 1 blocked, 0 failed**. These are automated tests run by an AI agent, not people; desktop Chromium only.
+
+| Area | What it checked | Result |
+|---|---|---|
+| Landing & sample | Links to the sample and to /new; the EN ↔ ID switch stays across pages. A visitor's run shows as theirs and doesn't change the sample's numbers | 2 passed |
+| Tester | Reaching the success page is recorded as finished; giving up is recorded with the page they quit on; feedback needs an ease rating | 3 passed |
+| Tester | *I'm done* before the success page is not counted as finished | **Blocked**: the feedback page correctly said "You pressed 'I'm done'", but the agent couldn't find its way back to the private dashboard to check the count. That part is covered by unit tests. |
+| Create a test | The built-in example creates a test whose dashboard opens on Round 1; the form flags bad fields and adds `https://` | 2 passed |
+| Dashboard & rounds | Round 2 (with a reworded task) is compared with Round 1 and exported to Markdown; a wrong or missing key shows nothing | 2 passed |
+
+**Evidence:** [the run, case by case, with the blocked case explained](evidence/2026-12-12-testsprite-e2e.md).
+
 ---
 
 ## What's real vs sample
@@ -214,6 +228,7 @@ On **12 Dec 2026**, before any friend tested it, we pointed FirstTest's own `/t.
 | Embeddable snippet `/t.js` (13 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
 | API (`app/api/**`) + Postgres (Neon) | **Live** | 9 REST endpoints; dashboard keys stored only as SHA-256 hashes. [Live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
 | Cross-origin recording | **Checked** | A plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production. [Evidence](evidence/2026-12-12-cross-origin-check.md). Not yet tested on someone else's project. |
+| End-to-end tests on the live app | **Checked (AI agent)** | TestSprite: 10 generated browser tests, 9 passed, 1 blocked, 0 failed. [Evidence](evidence/2026-12-12-testsprite-e2e.md). |
 | Testing of FirstTest itself | **Real people** | Rounds 3–5: 14 sessions from the builder's friends. [Evidence](evidence/2026-12-12-real-rounds-3-5.md) · [FirstTest's own export](evidence/2026-12-12-firsttest-export-ibg8pgei.md). Rounds 1–2 were AI QA. |
 | Public sample test (`demo`) | **Sample fixture** | Its metrics come only from 10 labelled fixture sessions (`mocks/sample-test.ts`). Visitor runs appear in a separate card, with other visitors' names and comments hidden. Read-only: no new rounds. |
 | AI-written "Top 3 fixes" | **Not yet** | Rule-based fixes from the recorded stuck points work now. |
@@ -280,6 +295,7 @@ pnpm verify                  # eslint + tsc --noEmit + 62 Vitest tests + snippet
 - **Reused libraries & infrastructure:** Next.js (`create-next-app`), Tailwind CSS, `lucide-react`, Geist fonts, `clsx`, `tailwind-merge`, `@neondatabase/serverless`, `esbuild`, Vitest, `tsx`, and Neon Postgres (free plan via the Vercel Marketplace).
 - **AI assistance & demo media:** built with help from an AI coding assistant (Claude Code). The demo video's narration is an AI voice (Kokoro TTS) with generated background music. README screenshots are captured from the live app.
 - **Testers:** friends of the builder who volunteered for Rounds 3–5. Their names are not published.
+- **Testing tools:** [TestSprite](https://www.testsprite.com/) (AI testing agent) generated and ran the end-to-end tests described above; Vitest runs the unit tests.
 - **Team:** **Bagus Ardin Prayoga** ([@bagusardin25](https://github.com/bagusardin25)). Solo student builder: product concept, UX and visual design, frontend and backend, the `t.js` recorder, running the test rounds, and the demo video.
 
 ## License
