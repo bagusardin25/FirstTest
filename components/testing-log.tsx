@@ -8,9 +8,9 @@ import { getLang } from "@/lib/i18n-server";
 // time (fix text, advice, field labels) stay in English in both, because that is what was recorded.
 const en = {
   tape: "Build log",
-  title: "What testing changed — so far",
+  title: "What testing changed while building",
   intro:
-    "Each row is something we saw while running FirstTest’s own flows on phone and desktop, and what we changed because of it. Tested by the builder and an AI QA assistant — no outside testers yet.",
+    "Each row is something we saw while running FirstTest’s own flows on phone and desktop, and what we changed because of it. These rows come from the builder and an AI QA assistant, before friends tested; what friends found is under “Real testers” above.",
   found: "Found",
   changed: "Changed",
   where: "Where to check",
@@ -75,9 +75,9 @@ const COPY: Record<Lang, typeof en> = {
   en,
   id: {
     tape: "Log pembuatan",
-    title: "Yang diubah berkat pengujian — sejauh ini",
+    title: "Yang diubah berkat pengujian selama membangun",
     intro:
-      "Tiap baris adalah hal yang kami lihat saat menjalankan alur FirstTest sendiri di HP dan desktop, plus apa yang kami ubah karenanya. Dites oleh pembuatnya dan asisten AI QA — belum ada penguji dari luar.",
+      "Tiap baris adalah sesuatu yang kami lihat saat menjalankan alur FirstTest sendiri di HP dan desktop, beserta apa yang kami ubah karenanya. Baris-baris ini dari pembuat dan asisten AI QA, sebelum teman-teman menguji; temuan dari teman ada di bagian “Penguji sungguhan” di atas.",
     found: "Temuan",
     changed: "Yang diubah",
     where: "Cek di",
