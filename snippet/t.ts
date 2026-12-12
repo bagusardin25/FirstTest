@@ -19,7 +19,8 @@ type Outcome = rec.Finish;
 /** a finished task whose feedback step is still open, so a page reload keeps the button */
 const FEEDBACK_KEY = "firsttest.feedback.v1";
 const FEEDBACK_TTL_MS = 30 * 60 * 1000;
-const FOLD_KEY = "firsttest.fold.v1";
+/** holds the id of the session whose tester hid the bar: a new session always starts with it open */
+const FOLD_KEY = "firsttest.fold.v2";
 /** host: data-firsttest of the page it was saved on; only such a page shows it again (any: older saves on "*") */
 type Pending = {
   testId: string;
@@ -98,6 +99,13 @@ button:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
   button, .status, .go { height: 34px; }
   .fold { height: 24px; }
   .done, .quit, .go { flex: 1; justify-content: center; }
+  /* hidden on a phone: a small pill in the corner (clock + "Show task"), the page stays free */
+  .bar.folded { flex-direction: row; align-items: center; gap: 10px; width: fit-content; margin: 0 0 0 auto;
+    padding: 5px 5px 5px 14px; border-radius: 999px; }
+  .folded .label, .folded .done, .folded .quit { display: none; }
+  .folded .text { flex: 0 0 auto; order: 2; }
+  .folded .ctl { order: 1; }
+  .folded .fold { height: 30px; padding: 0 12px; }
 }
 `;
 
@@ -118,7 +126,7 @@ function boot() {
     const p = pendingFeedback(pageTest);
     if (p) {
       const lang = p.lang === "id" ? "id" : "en"; // the session (and its language) is gone by now
-      mount(p.task, COPY[lang], lang).finished(p.href, p.ms);
+      mount(p.task, COPY[lang], lang, "").finished(p.href, p.ms);
     }
     return; // not a tester session: do nothing at all
   }
@@ -143,7 +151,7 @@ function boot() {
   fetch(`${api}/api/public/tests/${encodeURIComponent(testId)}?lang=${lang}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((test: { task: string; successUrlContains?: string }) => {
-      const ui = mount(test.task, COPY[lang], lang);
+      const ui = mount(test.task, COPY[lang], lang, rec.getSnapshot()?.sessionId ?? "");
       let ending = false;
 
       /** reachedGoal: the success page opened by itself, so let the tester look at it first */
@@ -207,7 +215,8 @@ function savePending(p: Pending) {
   }
 }
 
-function mount(task: string, t: Copy, lang: string) {
+/** sessionId: whose "hide" choice to remember (per session, so the next tester starts with the task in view) */
+function mount(task: string, t: Copy, lang: string, sessionId: string) {
   const host = document.createElement("div");
   host.setAttribute(rec.UI_ATTR, "");
   const root = host.attachShadow({ mode: "open" });
@@ -263,7 +272,7 @@ function mount(task: string, t: Copy, lang: string) {
       root.querySelector(".ctl")!.appendChild(a);
     },
   };
-  // phones: the task text can be folded away so the bar covers less of the page
+  // phones: the bar can shrink to a small pill so it covers less of the page
   const barEl = root.querySelector<HTMLElement>(".bar")!;
   const fold = root.querySelector<HTMLButtonElement>(".fold")!;
   const setFolded = (on: boolean) => {
@@ -271,14 +280,14 @@ function mount(task: string, t: Copy, lang: string) {
     fold.textContent = on ? t.show : t.hide;
     fold.setAttribute("aria-expanded", String(!on));
     try {
-      sessionStorage.setItem(FOLD_KEY, on ? "1" : "0");
+      sessionStorage.setItem(FOLD_KEY, on ? sessionId : "");
     } catch {
       /* ignore */
     }
   };
   fold.onclick = () => setFolded(!barEl.classList.contains("folded"));
   try {
-    if (sessionStorage.getItem(FOLD_KEY) === "1") setFolded(true);
+    if (sessionId && sessionStorage.getItem(FOLD_KEY) === sessionId) setFolded(true);
   } catch {
     /* ignore */
   }
