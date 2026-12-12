@@ -2,7 +2,7 @@
 
 [TestSprite](https://www.testsprite.com/) is a third-party AI testing agent. We pointed it at the live app; it wrote its own browser tests (Playwright, headless Chromium) from the UI, ran them, and produced a PDF report. This page summarises that report. **These are automated tests written and run by an AI agent, not people.**
 
-- **Target:** https://firsttest-omega-ten.vercel.app (production), the build deployed at ±19:45 WIB on 12 Dec 2026 (commit `87b024a`, the "Thought done" / StudyNook example / Bahasa Indonesia release).
+- **Target:** https://firsttest-omega-ten.vercel.app (production), the build deployed at ±19:45 WIB on 12 Dec 2026 (commit `87b024a`, which carries the "Thought done", StudyNook-example and Indonesian-sample changes).
 - **When:** the run's recording is stamped 13:18 UTC (20:18 WIB); the report was generated 13:42 UTC (20:42 WIB).
 - **Environment:** desktop only, 1920×1080, headless Chromium. No phone, no Safari.
 - **Result:** 10 test cases → **9 passed, 1 blocked, 0 failed.** The report's cover says "100% pass rate"; we count the blocked case separately. Its summary sentence says "8 passed tests", but its own tables list 9 passed; we count from the tables.
@@ -36,7 +36,7 @@ TestSprite classed the block as a navigation limit of the test, not an app probl
 ## What this run does and doesn't show
 
 - It shows the main flows work end to end on the live site for a first-time visitor: create a test, run it as a tester (finish, give up, rate), compare two rounds, export the log, and keep a dashboard private without its key.
-- It doesn't show that people find FirstTest easy: an AI agent wrote and ran these tests. For people, see [Rounds 3–5 with friends](2026-12-12-real-rounds-3-5.md).
-- It was desktop only; phones were covered by our own checks at 375 px and by one Round 5 tester on a phone.
+- It doesn't show that people find FirstTest easy: an AI agent wrote and ran these tests. For people, see [Rounds 3–7 with friends](2026-12-12-real-rounds-3-5.md).
+- It was desktop only. Phones were covered by our own checks at 375 px, by one Round 5 tester on a phone and, after this run, by three Round 7 testers on phones.
 
 **Data note:** the run created its own tests in the production database (names like "QA early 2026-12-12") and added visitor runs to the public sample. Visitor runs on the sample are listed apart and never change the sample's numbers, which is one of the things this run checked.
