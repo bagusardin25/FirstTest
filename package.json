@@ -12,7 +12,8 @@
     "db:migrate": "tsx --env-file=.env.local scripts/db.ts migrate",
     "db:reset-sample": "tsx --env-file=.env.local scripts/db.ts reset-sample",
     "test": "vitest run",
-    "verify": "pnpm lint && tsc --noEmit && pnpm test && pnpm build"
+    "typecheck": "next typegen && tsc --noEmit",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
