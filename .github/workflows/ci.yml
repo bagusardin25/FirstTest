@@ -1,0 +1,54 @@
+# Same checks as `pnpm verify`, on every push to main and every pull request.
+# No database and no secrets: the build runs in mock mode (NEXT_PUBLIC_USE_MOCK=true),
+# and the unit tests never touch the network.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_USE_MOCK: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      # next typegen writes the route types (PageProps, RouteContext…) that tsc needs on a fresh checkout
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build (snippet + Next.js)
+        run: pnpm build
+
+      - name: Snippet size
+        run: echo "public/t.js is $(wc -c < public/t.js) bytes" >> "$GITHUB_STEP_SUMMARY"
