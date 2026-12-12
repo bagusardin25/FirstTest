@@ -17,33 +17,36 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * The live task bar + recorder for a prototype that embeds FirstTest.
  * Renders nothing unless this tab is in a tester session (?ft=…).
+ * testId is the page's own test, or rec.ANY_TEST for a page that hosts any test.
  */
-export function LiveTaskBar({ testId }: { testId: string }) {
+export function LiveTaskBar({ testId: pageTest }: { testId: string }) {
   const router = useRouter();
-  const t = COPY[useLang()];
+  const lang = useLang();
+  const t = COPY[lang];
   const session = useSyncExternalStore(rec.subscribe, rec.getSnapshot, rec.getServerSnapshot);
   const [test, setTest] = useState<PublicTest | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [ended, setEnded] = useState<{ outcome: rec.Finish; label: string; ms: number } | null>(null);
 
-  const active = !!session && session.testId === testId;
+  const active = !!session && (pageTest === rec.ANY_TEST ? !!session.anyTest : session.testId === pageTest);
+  const testId = active ? session.testId : pageTest;
 
   // start (?ft=…) or resume this tab's tester session
   useEffect(() => {
-    rec.init(testId);
-  }, [testId]);
+    rec.init(pageTest);
+  }, [pageTest]);
 
   // load the task text and success rule
   useEffect(() => {
     if (!active) return;
     let alive = true;
-    getPublicTest(testId)
+    getPublicTest(testId, lang)
       .then((t) => alive && setTest(t))
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [active, testId]);
+  }, [active, testId, lang]);
 
   // ticking clock
   const startedAt = session?.startedAt;
@@ -81,7 +84,7 @@ export function LiveTaskBar({ testId }: { testId: string }) {
     });
   }, [sessionId, test]);
 
-  if (!test || (!session && !ended)) return null;
+  if (!test || (!active && !ended)) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 px-2 pb-2 sm:px-4 sm:pb-4" {...{ [rec.UI_ATTR]: "" }}>
@@ -89,7 +92,7 @@ export function LiveTaskBar({ testId }: { testId: string }) {
         className="mx-auto max-w-3xl"
         task={test.task}
         elapsedMs={ended ? ended.ms : elapsed}
-        onDone={() => void end("success")}
+        onDone={() => void end(rec.doneOutcome(test.successUrlContains))}
         onGiveUp={() => void end("gave_up")}
         ended={ended ?? undefined}
       />

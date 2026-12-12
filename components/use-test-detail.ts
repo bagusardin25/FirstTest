@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLang } from "@/components/lang";
 import { ApiError, getTest } from "@/lib/api";
 import type { Lang } from "@/lib/i18n";
 import type { TestDetail } from "@/lib/types";
+import { localizeSample } from "@/mocks/sample-i18n";
 
 export type LoadState =
   | { status: "loading" }
@@ -44,7 +45,15 @@ export function useTestDetail(id: string, key: string, you?: string) {
   }, [id, key, you, nonce]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
-  const state: LoadState =
-    loaded.status === "error" ? { ...loaded, message: loaded.message ?? FALLBACK[lang] } : loaded;
+  const state: LoadState = useMemo(
+    () =>
+      loaded.status === "error"
+        ? { ...loaded, message: loaded.message ?? FALLBACK[lang] }
+        : // the sample is our own fixture, so it can follow the reader's language
+          loaded.status === "ready" && loaded.data.test.isSample
+          ? { status: "ready", data: localizeSample(loaded.data, lang) }
+          : loaded,
+    [loaded, lang],
+  );
   return { state, reload };
 }

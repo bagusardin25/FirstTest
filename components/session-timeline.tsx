@@ -6,6 +6,7 @@ import {
   CircleDashed,
   CirclePlay,
   CornerDownRight,
+  Flag,
   Hourglass,
   Monitor,
   MousePointerClick,
@@ -39,6 +40,8 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const en = {
   finished: "Finished",
+  missedGoal: "Thought done",
+  missedGoalTitle: "Pressed “I’m done” without reaching the success page",
   gaveUp: "Gave up",
   inProgress: "In progress",
   leftEarly: "Left early",
@@ -50,7 +53,13 @@ const en = {
   newPage: "New page",
   summary: (name: string | undefined, outcome: Session["outcome"], dur: string, a: SessionAnalysis) =>
     `${name ?? "Anonymous tester"}: ${
-      outcome === "success" ? "finished" : outcome === "gave_up" ? "gave up" : "did not finish"
+      outcome === "success"
+        ? "finished"
+        : outcome === "missed_goal"
+          ? "pressed “I’m done” without reaching the success page"
+          : outcome === "gave_up"
+            ? "gave up"
+            : "did not finish"
     } after ${dur}, ${count(a.clicks, "click")}, ${count(a.deadClicks.length, "dead click")}, ${count(a.rageClicks.length, "rage-click burst")}, ${count(a.hesitations.length, "long pause")}.`,
   phone: "Phone",
   desktop: "Desktop",
@@ -73,6 +82,8 @@ const COPY: Record<Lang, typeof en> = {
   en,
   id: {
     finished: "Selesai",
+    missedGoal: "Mengira selesai",
+    missedGoalTitle: "Menekan “Selesai” tanpa sampai ke halaman sukses",
     gaveUp: "Menyerah",
     inProgress: "Sedang berjalan",
     leftEarly: "Keluar lebih awal",
@@ -84,7 +95,13 @@ const COPY: Record<Lang, typeof en> = {
     newPage: "Halaman baru",
     summary: (name, outcome, dur, a) =>
       `${name ?? "Penguji anonim"}: ${
-        outcome === "success" ? "selesai" : outcome === "gave_up" ? "menyerah" : "tidak selesai"
+        outcome === "success"
+          ? "selesai"
+          : outcome === "missed_goal"
+            ? "menekan “Selesai” tanpa sampai ke halaman sukses"
+            : outcome === "gave_up"
+              ? "menyerah"
+              : "tidak selesai"
       } setelah ${dur}, ${a.clicks} klik, ${a.deadClicks.length} klik mati, ${a.rageClicks.length} rentetan klik frustrasi, ${a.hesitations.length} jeda lama.`,
     phone: "Ponsel",
     desktop: "Desktop",
@@ -110,6 +127,15 @@ export function OutcomeBadge({ outcome }: { outcome: Session["outcome"] }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-md bg-pass-soft px-1.5 py-0.5 text-xs font-medium text-pass">
         <Check className="size-3" aria-hidden /> {t.finished}
+      </span>
+    );
+  if (outcome === "missed_goal")
+    return (
+      <span
+        title={t.missedGoalTitle}
+        className="inline-flex items-center gap-1 rounded-md bg-pause-soft px-1.5 py-0.5 text-xs font-medium text-pause"
+      >
+        <Flag className="size-3" aria-hidden /> {t.missedGoal}
       </span>
     );
   if (outcome === "gave_up")
@@ -252,12 +278,24 @@ export function SessionRow({
           <div
             className={cn(
               "absolute top-1/2 flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full",
-              session.outcome === "success" ? "bg-pass text-white" : session.outcome === "gave_up" ? "bg-surface text-fail ring-[1.5px] ring-fail" : "bg-line text-muted",
+              session.outcome === "success"
+                ? "bg-pass text-white"
+                : session.outcome === "gave_up"
+                  ? "bg-surface text-fail ring-[1.5px] ring-fail"
+                  : session.outcome === "missed_goal"
+                    ? "bg-surface text-pause ring-[1.5px] ring-pause"
+                    : "bg-line text-muted",
             )}
             style={{ left: pct(dur, scale) }}
             aria-hidden
           >
-            {session.outcome === "success" ? <Check className="size-2.5" strokeWidth={3} /> : <X className="size-2.5" strokeWidth={3} />}
+            {session.outcome === "success" ? (
+              <Check className="size-2.5" strokeWidth={3} />
+            ) : session.outcome === "missed_goal" ? (
+              <Flag className="size-2.5" strokeWidth={3} />
+            ) : (
+              <X className="size-2.5" strokeWidth={3} />
+            )}
           </div>
         </div>
         <span className="hidden w-14 text-right font-mono text-xs text-muted tabular sm:block">{fmtDuration(dur)}</span>
