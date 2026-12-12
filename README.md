@@ -228,7 +228,7 @@ We also pointed [TestSprite](https://www.testsprite.com/), a third-party AI test
 | Part | Status | Details |
 |---|---|---|
 | Web app UI (`/`, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`) | **Live** | Next.js App Router on Vercel, in English and Bahasa Indonesia. |
-| Embeddable snippet `/t.js` (13 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
+| Embeddable snippet `/t.js` (15 KB) | **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
 | API (`app/api/**`) + Postgres (Neon) | **Live** | 9 REST endpoints; dashboard keys stored only as SHA-256 hashes. [Live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
 | Cross-origin recording | **Checked** | A plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production. [Evidence](evidence/2026-12-12-cross-origin-check.md). Not yet tested on someone else's project. |
 | End-to-end tests on the live app | **Checked (AI agent)** | TestSprite: 10 generated browser tests, 9 passed, 1 blocked, 0 failed. [Evidence](evidence/2026-12-12-testsprite-e2e.md). |
@@ -253,7 +253,7 @@ We also pointed [TestSprite](https://www.testsprite.com/), a third-party AI test
 
 | Path | Responsibility |
 |---|---|
-| `snippet/t.ts`, `lib/recorder.ts` → `public/t.js` | Vanilla-TS recorder and floating task bar (a 13 KB IIFE bundled with esbuild). |
+| `snippet/t.ts`, `lib/recorder.ts` → `public/t.js` | Vanilla-TS recorder and floating task bar (a 15 KB IIFE bundled with esbuild). |
 | `lib/metrics.ts` | Pure detectors for dead clicks, rage clicks, long pauses, stuck points and round metrics. |
 | `lib/sample-view.ts`, `lib/url.ts`, `lib/report.ts` | Keeps sample visitors separate, strips URL query values, and generates the Markdown iteration log. |
 | `app/api/**`, `lib/server/` | 9 REST endpoints, input validation (including round changes), CORS helpers, and a plain-SQL Neon Postgres store. |
