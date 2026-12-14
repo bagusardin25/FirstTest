@@ -14,7 +14,7 @@ import type { CreateTestResult } from "@/lib/types";
 import { Tape } from "@/components/ui/tape";
 
 const en = {
-  created: "Test created",
+  created: "Test created — one step left",
   taskQuote: (task: string) => `Task: “${task}”`,
   previewMode: "Preview mode: this test is stored in your browser only until the backend is connected.",
   snippetLabel: "1 · Paste before </body> in your prototype",
@@ -45,7 +45,10 @@ const en = {
   example: { name: "StudyNook", task: "Book a study room for tomorrow at 3 pm.", builder: "StudyNook team" },
   name: "Prototype name",
   link: "Prototype link",
-  linkHint: "Where testers start. It must be a site you can edit: FirstTest needs one line in its HTML.",
+  linkHint: "Where testers start: the site or app you’re building. Next you get one line to add to it.",
+  linkWarn:
+    "Can’t edit this site (for example Wikipedia)? Then testers see no task bar and nothing is recorded. Use a site you built, or “Fill in an example” above.",
+  linkPlaceholder: "https://yourapp.vercel.app",
   task: "The task",
   taskHint: "One action in plain words. Don’t name the button — see if they find it.",
   taskPlaceholder: "Book a study room for tomorrow at 3 pm.",
@@ -62,7 +65,7 @@ const en = {
   previewNote: "Example only. Testers see the real bar at the bottom of your prototype.",
   err: {
     name: "Give your prototype a short name.",
-    url: "Enter a link like brewlist.vercel.app. No prototype yet? Use “Fill in an example” above.",
+    url: "Enter a link like yourapp.vercel.app. No prototype yet? Use “Fill in an example” above.",
     taskShort: "Describe one thing testers should try, e.g. “Sign up for the waitlist.”",
     taskLong: "Keep the task under 160 characters — one action, one sentence.",
     fallback: "Something went wrong. Try again.",
@@ -73,7 +76,7 @@ const en = {
 const COPY: Record<Lang, typeof en> = {
   en,
   id: {
-    created: "Tes dibuat",
+    created: "Tes dibuat — tinggal satu langkah",
     taskQuote: (task) => `Tugas: “${task}”`,
     previewMode: "Mode pratinjau: tes ini hanya tersimpan di browsermu sampai backend tersambung.",
     snippetLabel: "1 · Tempel sebelum </body> di prototipemu",
@@ -104,7 +107,10 @@ const COPY: Record<Lang, typeof en> = {
     example: { name: "StudyNook", task: "Pesan ruang belajar untuk besok jam 3 sore.", builder: "Tim StudyNook" },
     name: "Nama prototipe",
     link: "Link prototipe",
-    linkHint: "Tempat penguji mulai. Harus situs yang bisa kamu ubah: FirstTest butuh satu baris di HTML-nya.",
+    linkHint: "Tempat penguji mulai: web atau aplikasi yang sedang kamu buat. Setelah ini kamu dapat satu baris untuk ditambahkan ke situs itu.",
+    linkWarn:
+      "Tidak bisa mengubah situs ini (misalnya Wikipedia)? Penguji tidak akan melihat bar tugas dan tidak ada yang terekam. Pakai situs buatanmu sendiri, atau “Isi dengan contoh” di atas.",
+    linkPlaceholder: "https://aplikasimu.vercel.app",
     task: "Tugasnya",
     taskHint: "Satu tindakan dengan kata-kata sederhana. Jangan sebut tombolnya — lihat apakah mereka menemukannya.",
     taskPlaceholder: "Pesan ruang belajar untuk besok jam 3 sore.",
@@ -121,7 +127,7 @@ const COPY: Record<Lang, typeof en> = {
     previewNote: "Hanya contoh. Penguji melihat bar aslinya di bagian bawah prototipemu.",
     err: {
       name: "Beri prototipemu nama singkat.",
-      url: "Masukkan link seperti brewlist.vercel.app. Belum punya prototipe? Pakai “Isi dengan contoh” di atas.",
+      url: "Masukkan link seperti aplikasimu.vercel.app. Belum punya prototipe? Pakai “Isi dengan contoh” di atas.",
       taskShort: "Tulis satu hal yang perlu dicoba penguji, misalnya “Gabung daftar tunggu.”",
       taskLong: "Buat tugasnya di bawah 160 karakter — satu tindakan, satu kalimat.",
       fallback: "Ada yang salah. Coba lagi.",
@@ -153,6 +159,13 @@ function isSampleApp(url: string) {
   }
 }
 
+/** a valid link to a site other than StudyNook: it only works once the builder adds the script there */
+function linkNeedsScript(link: string) {
+  const v = link.trim();
+  if (!v || validate({ name: "xx", task: "12345678", prototypeUrl: v }).prototypeUrl) return false;
+  return !isSampleApp(withScheme(v));
+}
+
 function validate(v: { name: string; prototypeUrl: string; task: string }): Errors {
   const e: Errors = {};
   if (v.name.trim().length < 2) e.name = "name";
@@ -182,6 +195,8 @@ export default function NewTestPage() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CreateTestResult | null>(null);
   const [exampleFilled, setExampleFilled] = useState(false);
+  /** the link field was left once, so the "can't edit this site?" note may show before the test is created */
+  const [linkLeft, setLinkLeft] = useState(false);
   /** fields the example just filled, and which of two identical animations to play (so a second press replays it) */
   const [flash, setFlash] = useState<{ fields: string[]; n: number }>({ fields: [], n: 0 });
   const flashed = (field: string) =>
@@ -297,10 +312,8 @@ export default function NewTestPage() {
                 hint={t.dashboardHint}
               />
             </Card>
+            {/* the dashboard opens from the button at the top or from its link above; a third button here was one too many (Round 8) */}
             <div className="flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href={`${result.dashboardLink.replace(window.location.origin, "")}&created=1`} size="lg">
-                {t.openDashboard} <ArrowRight className="size-4" aria-hidden />
-              </ButtonLink>
               <ButtonLink href={result.testerLink.replace(window.location.origin, "")} size="lg" variant="secondary">
                 {t.tryLink}
               </ButtonLink>
@@ -347,14 +360,22 @@ export default function NewTestPage() {
                     value={values.prototypeUrl}
                     onChange={set("prototypeUrl")}
                     onBlur={() => {
+                      setLinkLeft(true);
                       const v = values.prototypeUrl.trim();
                       if (v && !validate({ name: "xx", task: "12345678", prototypeUrl: v }).prototypeUrl)
                         setValues((x) => ({ ...x, prototypeUrl: withScheme(v) }));
                     }}
-                    placeholder="https://studynook.vercel.app"
+                    placeholder={t.linkPlaceholder}
                     invalid={!!errors.prototypeUrl}
                     aria-describedby={errors.prototypeUrl ? "prototypeUrl-error" : "prototypeUrl-hint"}
                   />
+                  {/* a Round 8 tester only met this warning after the test existed: show it while it can still change the link */}
+                  {linkLeft && !errors.prototypeUrl && linkNeedsScript(values.prototypeUrl) && (
+                    <p className="flex gap-2 rounded-lg bg-pause-soft px-3 py-2 text-sm text-ink-soft">
+                      <CircleAlert className="mt-0.5 size-4 shrink-0 text-pause" aria-hidden />
+                      <span>{t.linkWarn}</span>
+                    </p>
+                  )}
                 </Field>
                 <Field label={t.task} htmlFor="task" error={errors.task && t.err[errors.task]} hint={t.taskHint}>
                   <Textarea

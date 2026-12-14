@@ -31,6 +31,7 @@ const en = {
   legend: "Ease rating from 1 (very hard) to 5 (very easy)",
   comment: "Anything confusing? (optional)",
   commentPlaceholder: "I couldn’t find where to change the day…",
+  commentCount: (n: number) => `${n}/500 characters`,
   sendError: "Couldn’t send. Check your connection and try again.",
   send: "Send feedback",
   sending: "Sending…",
@@ -57,6 +58,7 @@ const COPY: Record<Lang, typeof en> = {
     legend: "Nilai kemudahan dari 1 (sangat sulit) sampai 5 (sangat mudah)",
     comment: "Ada yang membingungkan? (opsional)",
     commentPlaceholder: "Aku tidak menemukan tempat untuk mengganti harinya…",
+    commentCount: (n: number) => `${n}/500 karakter`,
     sendError: "Gagal mengirim. Cek koneksimu lalu coba lagi.",
     send: "Kirim masukan",
     sending: "Mengirim…",
@@ -164,13 +166,15 @@ function DoneInner() {
           ))}
         </div>
       </fieldset>
-      <Field label={t.comment} htmlFor="comment">
+      {/* the field stops at 500 characters: a Round 8 tester only found out by hitting the limit */}
+      <Field label={t.comment} htmlFor="comment" hint={t.commentCount(comment.length)}>
         <Textarea
           id="comment"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder={t.commentPlaceholder}
           maxLength={500}
+          aria-describedby="comment-hint"
         />
       </Field>
       {state === "error" && (
