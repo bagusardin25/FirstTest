@@ -342,6 +342,19 @@ function mount(task: string, t: Copy, lang: string, sessionId: string, enter: bo
   };
   pad();
   new ResizeObserver(pad).observe(wrapEl);
+
+  // a tapped field near the bottom can still end up under the bar (a Round 8 tester's
+  // success-page field on a phone, where tapping doesn't scroll and the keyboard moves
+  // the page): once the field has focus, lift it clear of the bar
+  const clear = () => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement) || !el.matches("input, textarea, select") || root.contains(el)) return;
+    const bar = wrapEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (bar.height && r.bottom > bar.top - 8 && r.top < bar.bottom) window.scrollBy({ top: r.bottom - bar.top + 16 });
+  };
+  document.addEventListener("focusin", () => setTimeout(clear, 250));
+  window.visualViewport?.addEventListener("resize", () => setTimeout(clear, 100));
   return ui;
 }
 
