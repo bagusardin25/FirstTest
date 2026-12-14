@@ -36,7 +36,7 @@ TestSprite classed the block as a navigation limit of the test, not an app probl
 ## What this run does and doesn't show
 
 - It shows the main flows work end to end on the live site for a first-time visitor: create a test, run it as a tester (finish, give up, rate), compare two rounds, export the log, and keep a dashboard private without its key.
-- It doesn't show that people find FirstTest easy: an AI agent wrote and ran these tests. For people, see [Rounds 3–7 with friends](2026-12-12-real-rounds-3-5.md).
+- It doesn't show that people find FirstTest easy: an AI agent wrote and ran these tests. For people, see [Rounds 3–8 with friends](2026-12-12-real-rounds-3-5.md).
 - It was desktop only. Phones were covered by our own checks at 375 px, by one Round 5 tester on a phone and, after this run, by three Round 7 testers on phones.
 
 **Data note:** the run created its own tests in the production database (names like "QA early 2026-12-12") and added visitor runs to the public sample. Visitor runs on the sample are listed apart and never change the sample's numbers, which is one of the things this run checked.

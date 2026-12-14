@@ -26,7 +26,7 @@ FirstTest lets five friends try one task on your real prototype and shows where 
 
 <table>
   <tr>
-    <td align="center" width="25%"><h3>17</h3><sub>sessions from real testers,<br>in 4 rounds</sub></td>
+    <td align="center" width="25%"><h3>20</h3><sub>sessions from real testers,<br>in 5 rounds</sub></td>
     <td align="center" width="25%"><h3>0</h3><sub>accounts needed,<br>for builder or testers</sub></td>
     <td align="center" width="25%"><h3>1 line</h3><sub>script tag (15 KB),<br>never records keystrokes</sub></td>
     <td align="center" width="25%"><h3>66</h3><sub>unit tests,<br>run in CI on every PR</sub></td>
@@ -82,6 +82,7 @@ We test FirstTest with FirstTest. Our own test asks people to *create a test for
 | **5** | 4 new friends, 1 on a phone | **3 of 4** | 18 s | 3.5 | Our own hint sent a tester to a site they didn't know |
 | **6** | no testers | – | – | – | Closed empty; its fixes carry into Round 7 |
 | **7** | 3 testers, all on phones | **2 of 3** + 1 *thought done* | 72 s | 4.0 | On a phone, the task bar got in the way |
+| **8** | 3 friends, all on phones | **2 of 3** + 1 *thought done* | 22 s | 3.7 | One tester again stopped at *Test created* |
 
 <sub>¹ Only testers who really finished. &nbsp;² Average of every rating given in the round, including from testers who gave up; Round 4 leaves out the false success described below.</sub>
 
@@ -97,7 +98,10 @@ We test FirstTest with FirstTest. Our own test asks people to *create a test for
 → **Changed:** the hint and the link error suggested `example.com`, `https://` is added where you can see it, the success-page field has an example, and on phones the task bar is smaller and can be hidden. Later that day the example moved to StudyNook: `example.com` has no FirstTest script, so its testers got no task bar.
 
 **After Round 7** (same task as Round 5). *Fill in an example* took one tester 15 s. Another saw *Test created*, pressed *I'm done* and never opened the dashboard: *Thought done* caught it, where it would once have counted as finished. All three had trouble with the task bar on a phone: two said it covered a field or button, the third that *Hide* only made it smaller.<br>
-→ **Changed:** *Open dashboard* is now the first button on the result card. On a phone, *Hide* shrinks the bar to a small pill, and each new tester starts with the task in view. The result card says testers only see the task bar on a site you can edit (one tester used Wikipedia; FirstTest doesn't check the site itself), and "prototype" is explained. Not re-tested with people yet.
+→ **Changed:** *Open dashboard* is now the first button on the result card. On a phone, *Hide* shrinks the bar to a small pill, and each new tester starts with the task in view. The result card says testers only see the task bar on a site you can edit (one tester used Wikipedia; FirstTest doesn't check the site itself), and "prototype" is explained. Round 8 tested these changes.
+
+**After Round 8** (same task, all three on phones). 2 of 3 finished again, and one tester again pressed *I'm done* at *Test created*, even with *Open dashboard* as the first button. Another said the link hint ("must be a site you can edit") clashed with a task that said "any website", and a third only met the "can't edit that site?" warning after the test existed.<br>
+→ **Changed:** the result card now says *Test created — one step left*; the "can't edit this site?" note shows under the link field before the test is created; the link hint no longer says "must"; a field tapped near the bottom is lifted clear of the task bar; the comment box counts to 500; and the result card has one *Open dashboard* button fewer. Not re-tested with people yet.
 
 Two Round 5 testers confirmed fixes from Round 4: the script-tag explainer helped, the dashboard no longer disappears, and the **Give feedback** button is easy to tap on a phone.
 
@@ -112,7 +116,7 @@ Two Round 5 testers confirmed fixes from Round 4: the script-tag explainer helpe
 | **Typing that looks like hesitation** | In Round 5 the top fix was "make *Create test* easier to find", because people "paused" 9 s before clicking it. They were filling in the form. | Not fixable without recording keystrokes, which FirstTest never does. We treat it as a known limit, not a finding. |
 
 > [!NOTE]
-> **Read this as a hallway test, not a study.** The testers are friends of the builder and the rounds are small. Some took it more than once: two Round 4 friends did it twice, and the Round 3 tester and one Round 7 tester may be repeats (similar first names). Times come from FirstTest's own clock, and Round 7's median is of two sessions, one of which typed a link by hand.
+> **Read this as a hallway test, not a study.** The testers are friends of the builder and the rounds are small. Some took it more than once: two Round 4 friends did it twice, and the Round 3 tester and one Round 7 tester may be repeats (similar first names). Times come from FirstTest's own clock, and the medians of Rounds 7 and 8 are of two sessions each (Round 7's includes a link typed by hand).
 >
 > **Evidence:** [every session, anonymised, with the round notes](evidence/2026-12-12-real-rounds-3-5.md) · [FirstTest's own export of this test, unedited](evidence/2026-12-12-firsttest-export-ibg8pgei.md)
 
@@ -284,7 +288,7 @@ Every test result in this README comes from one of these files. Tester names and
 
 | What it backs | File |
 |---|---|
-| Every friend session in Rounds 3–7: outcome, time, rating, paraphrased comment, round notes | [real-rounds-3-5.md](evidence/2026-12-12-real-rounds-3-5.md) |
+| Every friend session in Rounds 3–8: outcome, time, rating, paraphrased comment, round notes | [real-rounds-3-5.md](evidence/2026-12-12-real-rounds-3-5.md) |
 | FirstTest's own Markdown export of the dogfood test (Rounds 1–7), unedited | [firsttest-export-ibg8pgei.md](evidence/2026-12-12-firsttest-export-ibg8pgei.md) |
 | Experiment 01: the recorded events of both AI QA rounds and the four fixes | [experiment-01.md](evidence/2026-12-12-experiment-01.md) · [its export](evidence/2026-12-12-experiment-01-iteration-log.md) |
 | Findings 01–05 from building, and the 375 px page-width check | [what-testing-changed.md](evidence/2026-12-12-what-testing-changed.md) |
@@ -301,7 +305,7 @@ Every test result in this README comes from one of these files. Tester names and
 | Web app UI (`/`, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`) | 🟢 **Live** | Next.js App Router on Vercel, in English and Bahasa Indonesia. |
 | Embeddable snippet `/t.js` (15 KB) | 🟢 **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
 | API (`app/api/**`) + Postgres (Neon) | 🟢 **Live** | 9 REST endpoints; dashboard keys stored only as SHA-256 hashes. [Live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
-| Testing of FirstTest itself | 🟢 **Real people** | Rounds 3–7: 17 sessions from the builder's friends (Round 6 had none). Rounds 1–2 were AI QA. |
+| Testing of FirstTest itself | 🟢 **Real people** | Rounds 3–8: 20 sessions from the builder's friends (Round 6 had none). Rounds 1–2 were AI QA. |
 | Cross-origin recording | 🔵 **Checked** | A plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production. Not yet tested on someone else's project. |
 | End-to-end tests on the live app | 🔵 **Checked (AI agent)** | TestSprite: 10 generated browser tests, 9 passed, 1 blocked, 0 failed. |
 | Public sample test (`demo`) | 🟡 **Sample fixture** | Its metrics come only from 10 labelled fixture sessions (`mocks/sample-test.ts`). Visitor runs appear in a separate card, with other visitors' names and comments hidden. Read-only: no new rounds. |
@@ -374,7 +378,7 @@ GitHub Actions runs the same checks:
 - **Built during the event:** created from scratch during the Silicon Valley Buildathon (planning started 11 Dec 2026; first commit `c027686` on 12 Dec 2026).
 - **Reused libraries & infrastructure:** Next.js (`create-next-app`), Tailwind CSS, `lucide-react`, Geist fonts, `clsx`, `tailwind-merge`, `@neondatabase/serverless`, `esbuild`, Vitest, `tsx`, and Neon Postgres (free plan via the Vercel Marketplace).
 - **AI assistance & demo media:** built with help from an AI coding assistant (Claude Code). The demo video's narration is an AI voice (Kokoro TTS) with generated background music. README screenshots are captured from the live app.
-- **Testers:** friends of the builder who volunteered for Rounds 3–7. Their names are not published.
+- **Testers:** friends of the builder who volunteered for Rounds 3–8. Their names are not published.
 - **Testing tools:** [TestSprite](https://www.testsprite.com/) (AI testing agent) generated and ran the end-to-end tests described above; Vitest runs the unit tests.
 - **Team:** **Bagus Ardin Prayoga** ([@bagusardin25](https://github.com/bagusardin25)). Solo student builder: product concept, UX and visual design, frontend and backend, the `t.js` recorder, running the test rounds, and the demo video.
 

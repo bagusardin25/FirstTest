@@ -86,7 +86,7 @@ const en = {
   expCols: ["Round", "Finished", "Submits", "Ease", "Time"],
   expRounds: ["Round 1", "Round 2 · fixed"],
   expNote:
-    "Run on 12 Dec 2026 by an AI QA assistant on a phone-sized screen (tester name “AI QA run”) — one session per round, not outside users. Its times include the agent’s own delays, so read the time column as a rough signal. Round 2 repeated the same input after the fix, so it confirms the fixes rather than testing new people. Finished, ease and time come from FirstTest’s exported Iteration Log; submits are counted from the recorded events. The four findings are rows 06–09 of the build log above. Rounds 3–7, with friends, are under “Real testers” at the top.",
+    "Run on 12 Dec 2026 by an AI QA assistant on a phone-sized screen (tester name “AI QA run”) — one session per round, not outside users. Its times include the agent’s own delays, so read the time column as a rough signal. Round 2 repeated the same input after the fix, so it confirms the fixes rather than testing new people. Finished, ease and time come from FirstTest’s exported Iteration Log; submits are counted from the recorded events. The four findings are rows 06–09 of the build log above. Rounds 3–8, with friends, are under “Real testers” at the top.",
   limitsTitle: "Honest limits",
   limitVideo: "No screen video or heatmap images — clicks, pages and timing only.",
   /** text around the two code samples: before `?q=…`, between, after `?q` */
@@ -155,7 +155,7 @@ const COPY: Record<Lang, typeof en> = {
     expCols: ["Ronde", "Selesai", "Submit", "Kemudahan", "Waktu"],
     expRounds: ["Ronde 1", "Ronde 2 · diperbaiki"],
     expNote:
-      "Dijalankan pada 12 Des 2026 oleh asisten AI QA di layar seukuran HP (nama penguji “AI QA run”) — satu sesi per ronde, bukan pengguna dari luar. Waktunya ikut menghitung jeda dari agen itu sendiri, jadi anggap kolom waktu sebagai gambaran kasar saja. Ronde 2 mengulang input yang sama setelah perbaikan, jadi ronde ini memastikan perbaikannya bekerja, bukan menguji orang baru. Selesai, kemudahan, dan waktu diambil dari Log iterasi FirstTest yang diekspor; jumlah submit dihitung dari event yang terekam. Keempat temuan ini adalah baris 06–09 di log pembuatan di atas. Ronde 3–7 bersama teman ada di bagian “Penguji sungguhan” di atas.",
+      "Dijalankan pada 12 Des 2026 oleh asisten AI QA di layar seukuran HP (nama penguji “AI QA run”) — satu sesi per ronde, bukan pengguna dari luar. Waktunya ikut menghitung jeda dari agen itu sendiri, jadi anggap kolom waktu sebagai gambaran kasar saja. Ronde 2 mengulang input yang sama setelah perbaikan, jadi ronde ini memastikan perbaikannya bekerja, bukan menguji orang baru. Selesai, kemudahan, dan waktu diambil dari Log iterasi FirstTest yang diekspor; jumlah submit dihitung dari event yang terekam. Keempat temuan ini adalah baris 06–09 di log pembuatan di atas. Ronde 3–8 bersama teman ada di bagian “Penguji sungguhan” di atas.",
     limitsTitle: "Batasan, apa adanya",
     limitVideo: "Tidak ada video layar atau gambar heatmap — hanya klik, halaman, dan waktu.",
     limitQuery: [

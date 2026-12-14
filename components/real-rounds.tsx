@@ -4,7 +4,7 @@ import type { Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 
 // Results from real people (the builder's friends) testing FirstTest with FirstTest,
-// Rounds 3–7 of the dogfood test (Round 6 had no testers). Numbers and wording must match
+// Rounds 3–8 of the dogfood test (Round 6 had no testers). Numbers and wording must match
 // evidence/2026-12-12-real-rounds-3-5.md and README "Results from real testers".
 // Update both when a round closes. Never add a round that has not happened.
 
@@ -16,7 +16,7 @@ type Round = { round: string; who: string; stats: string; changed: string };
 
 const en = {
   tape: "Real testers",
-  title: "Friends tested FirstTest: 17 sessions in four rounds, and a change after each.",
+  title: "Friends tested FirstTest: 20 sessions in five rounds, and a change after each.",
   intro:
     "We test FirstTest with FirstTest: the task is to create a test and open its dashboard, and FirstTest’s own script records the session. Rounds 1–2 were AI QA smoke tests. From Round 3 on, the testers are the builder’s friends (students), on their own devices.",
   changedNext: "What we changed next",
@@ -49,6 +49,13 @@ const en = {
       changed:
         "One saw “Test created”, pressed “I’m done” and never opened the dashboard; “Thought done” caught it. That button sat under the task bar, so “Open dashboard” now comes first. On phones “Hide” shrinks the bar to a small pill, and each tester starts with the task in view.",
     },
+    {
+      round: "Round 8",
+      who: "3 friends · all on phones",
+      stats: "2 of 3 finished · 1 thought done · ease 3.7",
+      changed:
+        "One again stopped at “Test created”, so the card now says “one step left”. The “can’t edit this site?” note now shows before the test is created, the link hint no longer says “must”, a tapped field is lifted clear of the task bar, and the comment box counts to 500.",
+    },
   ] as Round[],
   mistakesTitle: "Testing also caught FirstTest’s own mistakes",
   mistakes: [
@@ -67,7 +74,7 @@ const COPY: Record<Lang, typeof en> = {
   en,
   id: {
     tape: "Penguji sungguhan",
-    title: "Teman-teman menguji FirstTest: 17 sesi dalam empat ronde, dan perubahan setelah tiap ronde.",
+    title: "Teman-teman menguji FirstTest: 20 sesi dalam lima ronde, dan perubahan setelah tiap ronde.",
     intro:
       "FirstTest kami uji pakai FirstTest: tugasnya membuat tes lalu membuka dashboard-nya, dan script FirstTest sendiri merekam sesinya. Ronde 1–2 adalah uji cepat oleh AI QA. Mulai Ronde 3, pengujinya teman-teman pembuat (mahasiswa) di perangkat mereka sendiri.",
     changedNext: "Yang kami ubah berikutnya",
@@ -100,6 +107,13 @@ const COPY: Record<Lang, typeof en> = {
         changed:
           "Satu melihat “Tes dibuat”, menekan “Selesai”, dan tidak pernah membuka dashboard; “Mengira selesai” menangkapnya. Tombolnya tertutup bar tugas, jadi “Buka dashboard” sekarang tombol pertama. Di HP “Sembunyikan” mengecilkan bar jadi pil kecil, dan tiap penguji mulai dengan tugas terlihat.",
       },
+      {
+        round: "Ronde 8",
+        who: "3 teman · semua lewat HP",
+        stats: "2 dari 3 selesai · 1 mengira selesai · kemudahan 3,7",
+        changed:
+          "Satu lagi berhenti di “Tes dibuat”, jadi kartunya kini bilang “tinggal satu langkah”. Catatan “tidak bisa mengubah situs ini?” kini muncul sebelum tes dibuat, petunjuk link tidak lagi bilang “harus”, kolom yang diketuk terangkat dari bawah bar tugas, dan kolom komentar punya penghitung sampai 500.",
+      },
     ],
     mistakesTitle: "Pengujian juga menemukan kesalahan FirstTest sendiri",
     mistakes: [
@@ -127,7 +141,7 @@ export async function RealRounds() {
           </h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{t.intro}</p>
         </div>
-        <ol className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {t.rounds.map((r) => (
             <li key={r.round} className="reveal flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5">
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
