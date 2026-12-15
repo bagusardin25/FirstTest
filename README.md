@@ -73,7 +73,7 @@ Usability research has long held that about five testers surface most of the big
 
 ## Results from real testers
 
-We test FirstTest with FirstTest. Our own test asks people to *create a test for any website and open its dashboard*, and FirstTest's own snippet records them. Rounds 1–2 were AI QA smoke tests ([Experiment 01](#experiment-01-ai-qa-before-any-friend)). From Round 3 on, the testers are the builder's friends (students) on their own devices.
+We test FirstTest with FirstTest. Our own test asks people to *create a test for any website and open its dashboard*, and FirstTest's own snippet records them. Rounds 1–2 were AI QA smoke tests ([Experiment 01](#experiment-01-ai-qa-before-any-friend)). From Round 3 on, the testers are the team's friends (students) on their own devices.
 
 | Round | Testers | Really finished | Median time ¹ | Ease (1–5) ² | Biggest finding |
 |:---:|---|:---:|---:|---:|---|
@@ -116,7 +116,7 @@ Two Round 5 testers confirmed fixes from Round 4: the script-tag explainer helpe
 | **Typing that looks like hesitation** | In Round 5 the top fix was "make *Create test* easier to find", because people "paused" 9 s before clicking it. They were filling in the form. | Not fixable without recording keystrokes, which FirstTest never does. We treat it as a known limit, not a finding. |
 
 > [!NOTE]
-> **Read this as a hallway test, not a study.** The testers are friends of the builder and the rounds are small. Some took it more than once: two Round 4 friends did it twice, and the Round 3 tester and one Round 7 tester may be repeats (similar first names). Times come from FirstTest's own clock, and the medians of Rounds 7 and 8 are of two sessions each (Round 7's includes a link typed by hand).
+> **Read this as a hallway test, not a study.** The testers are friends of the team and the rounds are small. Some took it more than once: two Round 4 friends did it twice, and the Round 3 tester and one Round 7 tester may be repeats (similar first names). Times come from FirstTest's own clock, and the medians of Rounds 7 and 8 are of two sessions each (Round 7's includes a link typed by hand).
 >
 > **Evidence:** [every session, anonymised, with the round notes](evidence/2026-12-12-real-rounds-3-5.md) · [FirstTest's own export of this test, unedited](evidence/2026-12-12-firsttest-export-ibg8pgei.md)
 
@@ -305,7 +305,7 @@ Every test result in this README comes from one of these files. Tester names and
 | Web app UI (`/`, `/new`, `/go/[id]`, `/d/[id]`, `/d/[id]/log`) | 🟢 **Live** | Next.js App Router on Vercel, in English and Bahasa Indonesia. |
 | Embeddable snippet `/t.js` (15 KB) | 🟢 **Live** | Built from `snippet/t.ts` + `lib/recorder.ts`. StudyNook (`/demo-app`) loads the same one-line snippet a builder pastes. |
 | API (`app/api/**`) + Postgres (Neon) | 🟢 **Live** | 9 REST endpoints; dashboard keys stored only as SHA-256 hashes. [Live smoke check](evidence/2026-12-12-backend-live-smoke.md). |
-| Testing of FirstTest itself | 🟢 **Real people** | Rounds 3–8: 20 sessions from the builder's friends (Round 6 had none). Rounds 1–2 were AI QA. |
+| Testing of FirstTest itself | 🟢 **Real people** | Rounds 3–8: 20 sessions from the team's friends (Round 6 had none). Rounds 1–2 were AI QA. |
 | Cross-origin recording | 🔵 **Checked** | A plain HTML prototype ([`examples/plain-html/`](examples/plain-html/)) on `localhost:5173` recorded into production. Not yet tested on someone else's project. |
 | End-to-end tests on the live app | 🔵 **Checked (AI agent)** | TestSprite: 10 generated browser tests, 9 passed, 1 blocked, 0 failed. |
 | Public sample test (`demo`) | 🟡 **Sample fixture** | Its metrics come only from 10 labelled fixture sessions (`mocks/sample-test.ts`). Visitor runs appear in a separate card, with other visitors' names and comments hidden. Read-only: no new rounds. |
@@ -378,10 +378,12 @@ GitHub Actions runs the same checks:
 - **Built during the event:** created from scratch during the Silicon Valley Buildathon (planning started 11 Dec 2026; first commit `c027686` on 12 Dec 2026).
 - **Reused libraries & infrastructure:** Next.js (`create-next-app`), Tailwind CSS, `lucide-react`, Geist fonts, `clsx`, `tailwind-merge`, `@neondatabase/serverless`, `esbuild`, Vitest, `tsx`, and Neon Postgres (free plan via the Vercel Marketplace).
 - **AI assistance & demo media:** built with help from an AI coding assistant (Claude Code). The demo video's narration is an AI voice (Kokoro TTS) with generated background music. README screenshots are captured from the live app.
-- **Testers:** friends of the builder who volunteered for Rounds 3–8. Their names are not published.
+- **Testers:** friends of the team who volunteered for Rounds 3–8. Their names are not published.
 - **Testing tools:** [TestSprite](https://www.testsprite.com/) (AI testing agent) generated and ran the end-to-end tests described above; Vitest runs the unit tests.
-- **Team:** **Bagus Ardin Prayoga** ([@bagusardin25](https://github.com/bagusardin25)). Solo student builder: product concept, UX and visual design, frontend and backend, the `t.js` recorder, running the test rounds, and the demo video.
+- **Team (two students):**
+  - **Bagus Ardin Prayoga** ([@bagusardin25](https://github.com/bagusardin25)): product concept, UX and visual design, frontend and backend, the `t.js` recorder, running the test rounds, and the demo video.
+  - **Grady Lu** ([Devpost](https://devpost.com/freddy-tama)): shaped the idea with Bagus at the start and helped recruit friends to test FirstTest.
 
 ## License
 
-[MIT](LICENSE) © 2026 Bagus Ardin Prayoga
+[MIT](LICENSE) © 2026 Bagus Ardin Prayoga and Grady Lu
